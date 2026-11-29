@@ -98,10 +98,31 @@ body.desenhando #texto {
   border: none;
   cursor: pointer;
   font-size: 14px;
+  color: #111827 !important;
+  fill: #111827 !important;
+}
+
+.toolbar button i,
+.toolbar button svg {
+  color: #111827 !important;
+  fill: currentColor !important;
 }
 
 #btnFechar {
   left: 4px;
+  color: #dc2626 !important;
+  fill: #dc2626 !important;
+}
+
+#btnFechar:hover {
+  color: #b91c1c !important;
+  fill: #b91c1c !important;
+}
+
+#btnFechar i,
+#btnFechar svg {
+  color: #dc2626 !important;
+  fill: currentColor !important;
 }
 
 #btnPin {
@@ -112,11 +133,11 @@ body.desenhando #texto {
 
 #btnPin.ativo {
   background-color: rgba(124, 58, 237, 0.18);
-  color: #7c3aed;
+  color: #7c3aed !important;
 }
 
 #btnPin.ativo svg {
-  fill: currentColor;
+  fill: currentColor !important;
 }
 
 #btnFundo {
@@ -623,30 +644,161 @@ body.a-tocar {
   opacity: 0.22;
 }
 
-/* Garante que a lista de notas e os botões de apagar ficam clicáveis acima de tudo */
-#listaNotasContainer {
-  position: relative;
-  z-index: 25;
+/* ============================================
+   MODO CLARO — PALETA LAVANDA + ROXO
+   ============================================ */
+html:not(.dark) body.corpo-menu:not(.dark-theme),
+html:not(.dark) body.corpo-menu:not(.dark-theme) .fundo-efeito-menu {
+  background-color: #f6f4fb !important;
+  color: #1e1b2e !important;
 }
 
-#listaNotasContainer,
-#listaNotasContainer * {
-  -webkit-app-region: no-drag;
+html:not(.dark) body.corpo-menu:not(.dark-theme) aside,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .sidebar,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .painel-lateral {
+  background-color: #efecf7 !important;
+  border-color: #dfd9ee !important;
 }
 
-body.dark-theme #tituloNotaInput,
-body.dark-theme #texto {
-  color: #f1f5f9;
+html:not(.dark) body.corpo-menu:not(.dark-theme) header,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .cabecalho {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e4dff0 !important;
+  color: #1e1b2e !important;
 }
 
-body.dark-theme #tituloNotaInput {
-  border-bottom-color: rgba(255, 255, 255, 0.14);
+html:not(.dark) body.corpo-menu:not(.dark-theme) input[type="text"],
+html:not(.dark) body.corpo-menu:not(.dark-theme) input[type="search"] {
+  background-color: #ffffff !important;
+  color: #1e1b2e !important;
+  border: 1px solid #d8d1e8 !important;
 }
 
-body.dark-theme .gaveta-checklist::before {
-  background: rgba(18, 16, 28, 0.72);
+html:not(.dark) body.corpo-menu:not(.dark-theme) input::placeholder {
+  color: #8b83a3 !important;
 }
 
-body.dark-theme .gaveta-checklist {
-  color: #f1f5f9;
+html:not(.dark) body.corpo-menu:not(.dark-theme) input:focus {
+  border-color: #7c3aed !important;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
+  outline: none !important;
 }
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #listaNotasContainer > div {
+  background-color: #ffffff !important;
+  border: 1px solid #e6e1f2 !important;
+  color: #1e1b2e !important;
+  box-shadow: 0 1px 2px rgba(30, 27, 46, 0.04);
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #listaNotasContainer > div:hover {
+  background-color: #f3effd !important;
+  border-color: #c4b5fd !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #btnCriarNota {
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #btnCriarNota:hover {
+  background-color: #6d28d9 !important;
+}
+
+/* ============================================
+   MODO CLARO — ROSA SUBTIL + ROXO ELEGANTE
+   ============================================ */
+html:not(.dark) body.corpo-menu:not(.dark-theme) {
+  background: linear-gradient(135deg, #fff5f7 0%, #fdf2f8 52%, #f8f3ff 100%) !important;
+  color: #261926 !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) .fundo-efeito-menu {
+  background-color: transparent !important;
+  background-image: radial-gradient(rgba(219, 39, 119, 0.14) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) .fundo-efeito-menu::before {
+  background: #f472b6 !important;
+  opacity: 0.22 !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) .fundo-efeito-menu::after {
+  background: #a855f7 !important;
+  opacity: 0.16 !important;
+}
+
+/* Barra lateral esquerda */
+html:not(.dark) body.corpo-menu:not(.dark-theme) aside,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .sidebar,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .painel-lateral {
+  background-color: #ffd9e8 !important;
+  backdrop-filter: blur(10px);
+  border-right: 1px solid #f8bfd6 !important;
+}
+
+/* Cabeçalho */
+html:not(.dark) body.corpo-menu:not(.dark-theme) header,
+html:not(.dark) body.corpo-menu:not(.dark-theme) .cabecalho {
+  background-color: rgba(255, 250, 252, 0.85) !important;
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #f5d0de !important;
+  color: #261926 !important;
+}
+
+/* Inputs */
+html:not(.dark) body.corpo-menu:not(.dark-theme) input[type="text"],
+html:not(.dark) body.corpo-menu:not(.dark-theme) input[type="search"] {
+  background-color: #ffffff !important;
+  color: #261926 !important;
+  border: 1px solid #f3c5d8 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(219, 39, 119, 0.05);
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) input::placeholder {
+  color: #a67c92 !important;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) input:focus {
+  border-color: #db2777 !important;
+  box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.14) !important;
+  outline: none !important;
+}
+
+/* Cartões / itens da lista de notas */
+html:not(.dark) body.corpo-menu:not(.dark-theme) #listaNotasContainer > div {
+  background: linear-gradient(180deg, #ffffff 0%, #fff9fb 100%) !important;
+  border: 1px solid #f5d0de !important;
+  color: #261926 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 10px rgba(190, 24, 93, 0.06);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #listaNotasContainer > div:hover {
+  transform: translateY(-1px);
+  background: #fff0f6 !important;
+  border-color: #f472b6 !important;
+  box-shadow: 0 6px 14px rgba(190, 24, 93, 0.1);
+}
+
+/* Botão principal (Criar Nota) */
+html:not(.dark) body.corpo-menu:not(.dark-theme) #btnCriarNota {
+  background: linear-gradient(135deg, #8b5cf6 0%, #db2777 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 16px rgba(219, 39, 119, 0.24);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+html:not(.dark) body.corpo-menu:not(.dark-theme) #btnCriarNota:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(219, 39, 119, 0.32);
+}
+
+

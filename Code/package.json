@@ -31,7 +31,7 @@
       }
     ],
     "win": {
-      "icon": "images/logo_mini2.jpg",
+      "icon": "images/icon.ico",
       "target": [
         "nsis",
         "portable"

@@ -8,7 +8,7 @@ if (process.platform === 'win32') {
 }
 
 const store = new Store();
-const iconPath = path.join(__dirname, 'images', 'logo_mini.png');
+const iconPath = path.join(__dirname, 'images', 'icon.ico');
 
 let isQuitting = false;
 const janelasNotas = new Map();
@@ -254,3 +254,5 @@ ipcMain.on('definir-sempre-no-topo-nota', (event, { notaId, estado }) => {
     win.setAlwaysOnTop(Boolean(estado));
   }
 });
+
+

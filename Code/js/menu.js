@@ -12,6 +12,18 @@ const btnFechar = document.getElementById('btnFechar');
 
 let termoPesquisa = '';
 
+// Mesmos IDs e CSS de fundos.js para refletir o fundo da nota na bolinha
+const FUNDOS_CSS = {
+  'amarelo': '#fff2ba',
+  'rosa': '#ffd6e0',
+  'azul': '#cfe8ff',
+  'verde': '#d4f5d0',
+  'lilas': '#e4d9ff',
+  'pastel': 'linear-gradient(135deg, #ffd6e0, #cfe8ff)',
+  'por-do-sol': 'linear-gradient(160deg, #ffe29f, #ffa99f 55%, #ff719a)',
+  'pautado': 'repeating-linear-gradient(#fffdf2 0 23px, #cfe3f5 23px 24px)'
+};
+
 // Controlos da janela
 if (btnMinimizar) {
   btnMinimizar.addEventListener('click', () => window.notaAPI.minimizarJanela());
@@ -50,6 +62,20 @@ if (btnTema) {
   });
 }
 
+function obterFundoNota(nota) {
+  const id = nota.fundo || 'amarelo';
+  if (FUNDOS_CSS[id]) {
+    return FUNDOS_CSS[id];
+  }
+  if (
+    typeof id === 'string' &&
+    (id.startsWith('#') || id.startsWith('rgb') || id.includes('gradient') || id.includes('url('))
+  ) {
+    return id;
+  }
+  return FUNDOS_CSS.amarelo;
+}
+
 // Renderizar lista de notas na barra lateral
 function renderizarListaNotas() {
   if (!listaNotasContainer) return;
@@ -77,13 +103,19 @@ function renderizarListaNotas() {
 
   notasFiltradas.forEach((nota) => {
     const item = document.createElement('div');
-    item.className = 'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100/80 hover:bg-purple-50 dark:bg-[#221d35] dark:hover:bg-[#2b2442] border border-transparent hover:border-purple-300/60 dark:hover:border-purple-400/30 cursor-pointer transition-all';
+    item.className =
+      'group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100/80 hover:bg-purple-50 dark:bg-[#221d35] dark:hover:bg-[#2b2442] border border-transparent hover:border-purple-300/60 dark:hover:border-purple-400/30 cursor-pointer transition-all';
 
     const esquerda = document.createElement('div');
     esquerda.className = 'flex items-center gap-2 min-w-0 flex-1';
 
     const indicador = document.createElement('span');
-    indicador.className = 'w-2 h-2 rounded-full shrink-0 bg-accent';
+    indicador.className = 'w-2.5 h-2.5 rounded-full shrink-0 border border-black/15 dark:border-white/25';
+
+    const fundoCss = obterFundoNota(nota);
+    indicador.style.background = fundoCss;
+    indicador.style.backgroundSize = 'cover';
+    indicador.style.backgroundPosition = 'center';
 
     const tituloSpan = document.createElement('span');
     tituloSpan.className = 'text-xs font-medium truncate';
@@ -95,7 +127,8 @@ function renderizarListaNotas() {
     const btnApagar = document.createElement('button');
     btnApagar.type = 'button';
     btnApagar.title = 'Apagar nota';
-    btnApagar.className = 'btn btn-ghost btn-xs btn-square opacity-60 group-hover:opacity-100 text-error hover:bg-error/10 rounded-lg shrink-0';
+    btnApagar.className =
+      'btn btn-ghost btn-xs btn-square opacity-60 group-hover:opacity-100 text-error hover:bg-error/10 rounded-lg shrink-0';
     btnApagar.innerHTML = '<i class="mdi mdi-trash-can-outline text-sm"></i>';
 
     btnApagar.addEventListener('click', (e) => {
@@ -168,7 +201,7 @@ if (inputProcurarNota) {
   });
 }
 
-// Atualizar lista quando a janela do menu ganha foco (ex.: após editar o título numa nota)
+// Atualizar lista quando a janela do menu ganha foco (ex.: após editar o título ou fundo numa nota)
 window.addEventListener('focus', renderizarListaNotas);
 
 renderizarListaNotas();
