@@ -79,9 +79,9 @@ function removerNotaAberta(notaId) {
 
 function createMenuWindow() {
   const win = new BrowserWindow({
-    width: 300,
-    height: 400,
-    minWidth: 360,
+    width: 640,
+    height: 440,
+    minWidth: 560,
     minHeight: 380,
     frame: false,
     alwaysOnTop: false,
