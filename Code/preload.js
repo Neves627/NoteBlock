@@ -6,6 +6,11 @@ const store = new Store();
 contextBridge.exposeInMainWorld('notaAPI', {
   carregarNotas: () => store.get('listaNotas', []),
   guardarNotas: (notas) => store.set('listaNotas', notas),
+  carregarIdioma: () => store.get('idioma', 'pt-PT'),
+  definirIdioma: (idioma) => ipcRenderer.send('definir-idioma', idioma),
+  aoAlterarIdioma: (callback) => {
+    ipcRenderer.on('idioma-alterado', (_event, idioma) => callback(idioma));
+  },
 
   abrirNotaJanela: (notaId) => ipcRenderer.send('abrir-nota', notaId),
   fecharNotaPorId: (notaId) => ipcRenderer.send('fechar-nota-id', notaId),

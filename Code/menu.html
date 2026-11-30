@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt" data-theme="dark" class="dark">
+<html lang="pt-PT" data-theme="dark" class="dark">
 <head>
   <meta charset="UTF-8">
   <title>NoteBlock</title>
@@ -102,6 +102,7 @@
           type="text"
           id="inputProcurarNota"
           placeholder="Procurar..."
+          data-i18n-placeholder="menu.search"
           autocomplete="off"
           class="grow text-xs bg-transparent focus:outline-none"
         >
@@ -109,7 +110,7 @@
     </div>
 
     <div class="px-3 pt-2.5 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-      <span>As tuas notas</span>
+      <span data-i18n="menu.notesHeading">As tuas notas</span>
     </div>
 
     <div id="listaNotasContainer" class="flex-1 overflow-y-auto px-2.5 pb-3 space-y-1.5"></div>
@@ -124,30 +125,59 @@
         <img
           src="images/logo2.png"
           alt="NoteBlock Logo"
+          data-i18n-alt="app.logoAlt"
           style="height: 150px; width: auto; max-width: none; margin-left: -65px; margin-top: -48px; margin-bottom: -48px; display: block; object-fit: contain;"
         >
       </div>
 
       <div class="flex items-center gap-0.5 shrink-0" style="-webkit-app-region: no-drag;">
-        <button id="btnMinimizar" title="Minimizar" class="btn btn-ghost btn-xs btn-square rounded-xl">
+        <button id="btnMinimizar" title="Minimizar" data-i18n-title="menu.minimize" data-i18n-aria-label="menu.minimize" class="btn btn-ghost btn-xs btn-square rounded-xl">
           <i class="mdi mdi-window-minimize text-sm"></i>
         </button>
-        <button id="btnTema" title="Alternar tema" class="btn btn-ghost btn-xs btn-square rounded-xl">
+
+        <div class="relative" id="seletorIdioma">
+          <button
+            id="btnIdioma"
+            type="button"
+            class="btn btn-ghost btn-xs btn-square rounded-xl text-lg"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            data-i18n-aria-label="language.selectorTitle"
+          >
+            <span id="bandeiraIdioma" aria-hidden="true">🇵🇹</span>
+          </button>
+          <div
+            id="menuIdiomas"
+            class="absolute right-0 top-full z-[100] mt-2 hidden min-w-48 rounded-xl border border-pink-200 bg-white p-1.5 shadow-lg shadow-pink-900/10 dark:border-purple-400/20 dark:bg-[#221d35]"
+            role="menu"
+            aria-label="Idiomas"
+            data-i18n-aria-label="language.selectorTitle"
+          >
+            <button type="button" class="opcao-idioma" data-idioma="pt-PT" role="menuitemradio" aria-checked="false"><span aria-hidden="true">🇵🇹</span><span>Português (Portugal)</span></button>
+            <button type="button" class="opcao-idioma" data-idioma="en-GB" role="menuitemradio" aria-checked="false"><span aria-hidden="true">🇬🇧</span><span>English (UK)</span></button>
+            <button type="button" class="opcao-idioma" data-idioma="es-ES" role="menuitemradio" aria-checked="false"><span aria-hidden="true">🇪🇸</span><span>Español</span></button>
+            <button type="button" class="opcao-idioma" data-idioma="fr-FR" role="menuitemradio" aria-checked="false"><span aria-hidden="true">🇫🇷</span><span>Français</span></button>
+            <button type="button" class="opcao-idioma" data-idioma="de-DE" role="menuitemradio" aria-checked="false"><span aria-hidden="true">🇩🇪</span><span>Deutsch</span></button>
+          </div>
+        </div>
+
+        <button id="btnTema" title="Alternar tema" data-i18n-title="theme.switchToLight" data-i18n-aria-label="theme.switchToLight" class="btn btn-ghost btn-xs btn-square rounded-xl">
           <i class="mdi mdi-white-balance-sunny text-sm"></i>
         </button>
-        <button id="btnFechar" title="Fechar" class="btn btn-ghost btn-xs btn-square rounded-xl text-error">
+        <button id="btnFechar" title="Fechar" data-i18n-title="menu.close" data-i18n-aria-label="menu.close" class="btn btn-ghost btn-xs btn-square rounded-xl text-error">
           <i class="mdi mdi-close text-sm"></i>
         </button>
       </div>
     </header>
 
     <!-- Área central de criação de nota -->
-    <div class="flex-1 px-6 py-4 flex flex-col items-center justify-start pt-8">
+    <div class="flex-1 overflow-y-auto px-6 py-4 flex flex-col items-center justify-start pt-8">
       <div class="caixa-criar-nota w-full max-w-md bg-white dark:bg-[#1e1a2e] border border-slate-200/90 dark:border-purple-400/25 rounded-2xl p-4 shadow-sm space-y-3">
         <input
           type="text"
           id="inputNovoNome"
           placeholder="Nome..."
+          data-i18n-placeholder="menu.createName"
           autocomplete="off"
           class="input input-bordered input-md w-full bg-slate-50 dark:bg-[#141120] border-slate-200 dark:border-purple-400/25 text-sm focus:outline-none focus:border-accent"
         >
@@ -156,13 +186,22 @@
           class="btn btn-sm w-full bg-accent hover:bg-purple-600 border-none text-white font-medium gap-1.5 rounded-xl shadow-sm shadow-purple-600/25"
         >
           <i class="mdi mdi-plus text-base"></i>
-          <span>Criar Nota</span>
+          <span data-i18n="menu.create">Criar Nota</span>
         </button>
       </div>
+
+      <section class="mt-8 w-full max-w-md" aria-labelledby="tituloNotasAfixadas">
+        <h2 id="tituloNotasAfixadas" class="pinned-note-heading mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <i class="pinned-note-heading-icon mdi mdi-pin text-pink-600 dark:text-purple-300"></i>
+          <span data-i18n="menu.pinnedHeading">Notas afixadas</span>
+        </h2>
+        <div id="notasAfixadasContainer" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      </section>
     </div>
 
   </main>
 
+  <script src="js/linguagens.js"></script>
   <script src="js/menu.js"></script>
 </body>
 </html>

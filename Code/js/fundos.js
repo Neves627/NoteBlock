@@ -3,22 +3,25 @@
 // Carregar DEPOIS do nota-janela.js: usa "notaAtual" e "guardarNota".
 // ============================================
 
-// Cada fundo tem um id (é este que fica guardado na nota), um nome (aparece
-// ao passar o rato na miniatura) e o valor CSS do fundo.
+// Cada fundo tem um id (guardado na nota), uma chave traduzível e o valor CSS.
 // O MESMO valor serve para a nota e para a miniatura.
 const FUNDOS = [
-  { id: 'amarelo',    nome: 'Amarelo',    css: '#fff2ba' },
-  { id: 'rosa',       nome: 'Rosa',       css: '#ffd6e0' },
-  { id: 'azul',       nome: 'Azul',       css: '#cfe8ff' },
-  { id: 'verde',      nome: 'Verde',      css: '#d4f5d0' },
-  { id: 'lilas',      nome: 'Lilás',      css: '#e4d9ff' },
-  { id: 'pastel',     nome: 'Pastel',     css: 'linear-gradient(135deg, #ffd6e0, #cfe8ff)' },
-  { id: 'por-do-sol', nome: 'Pôr do sol', css: 'linear-gradient(160deg, #ffe29f, #ffa99f 55%, #ff719a)' },
-  { id: 'pautado',    nome: 'Pautado',    css: 'repeating-linear-gradient(#fffdf2 0 23px, #cfe3f5 23px 24px)' }
+  { id: 'amarelo',    chave: 'background.yellow', css: '#fff2ba' },
+  { id: 'rosa',       chave: 'background.pink', css: '#ffd6e0' },
+  { id: 'azul',       chave: 'background.blue', css: '#cfe8ff' },
+  { id: 'verde',      chave: 'background.green', css: '#d4f5d0' },
+  { id: 'lilas',      chave: 'background.lilac', css: '#e4d9ff' },
+  { id: 'pastel',     chave: 'background.pastel', css: 'linear-gradient(135deg, #ffd6e0, #cfe8ff)' },
+  { id: 'por-do-sol', chave: 'background.sunset', css: 'linear-gradient(160deg, #ffe29f, #ffa99f 55%, #ff719a)' },
+  { id: 'pautado',    chave: 'background.lined', css: 'repeating-linear-gradient(#fffdf2 0 23px, #cfe3f5 23px 24px)' }
 
   // Para usar uma imagem tua, põe o ficheiro em images/fundos/ e acrescenta:
   // { id: 'madeira', nome: 'Madeira', css: "url('images/fundos/madeira.jpg') center / cover no-repeat" }
 ];
+
+function nomeFundo(fundo) {
+  return fundo.chave ? window.appI18n.traduzir(fundo.chave) : fundo.nome;
+}
 
 // Fundo da nota atual (se a nota ainda não tem fundo, usa o primeiro da lista).
 // O guardarNota() do nota-janela.js grava este valor em notaAtual.fundo.
@@ -47,7 +50,8 @@ function marcarFundoAtivo() {
 FUNDOS.forEach((fundo) => {
   const miniatura = document.createElement('button');
   miniatura.className = 'fundo-miniatura';
-  miniatura.title = fundo.nome;
+  miniatura.title = nomeFundo(fundo);
+  miniatura.setAttribute('aria-label', miniatura.title);
   miniatura.dataset.id = fundo.id;
   miniatura.style.background = fundo.css;
 
@@ -58,6 +62,15 @@ FUNDOS.forEach((fundo) => {
   });
 
   painelFundos.appendChild(miniatura);
+});
+
+window.addEventListener('idioma-alterado', () => {
+  painelFundos.querySelectorAll('.fundo-miniatura').forEach((miniatura) => {
+    const fundo = FUNDOS.find((item) => item.id === miniatura.dataset.id);
+    if (!fundo) return;
+    miniatura.title = nomeFundo(fundo);
+    miniatura.setAttribute('aria-label', miniatura.title);
+  });
 });
 
 // Abrir / fechar o painel

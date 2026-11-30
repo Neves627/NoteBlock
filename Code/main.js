@@ -9,6 +9,7 @@ if (process.platform === 'win32') {
 
 const store = new Store();
 const iconPath = path.join(__dirname, 'images', 'icon.ico');
+const IDIOMAS_SUPORTADOS = new Set(['pt-PT', 'en-GB', 'es-ES', 'fr-FR', 'de-DE']);
 
 let isQuitting = false;
 const janelasNotas = new Map();
@@ -253,6 +254,20 @@ ipcMain.on('definir-sempre-no-topo-nota', (event, { notaId, estado }) => {
   if (win && !win.isDestroyed()) {
     win.setAlwaysOnTop(Boolean(estado));
   }
+});
+
+ipcMain.on('definir-idioma', (_event, idioma) => {
+  if (typeof idioma !== 'string' || !IDIOMAS_SUPORTADOS.has(idioma)) {
+    console.warn(`Pedido para idioma não suportado ignorado: ${String(idioma)}`);
+    return;
+  }
+
+  store.set('idioma', idioma);
+  BrowserWindow.getAllWindows().forEach((janela) => {
+    if (!janela.isDestroyed()) {
+      janela.webContents.send('idioma-alterado', idioma);
+    }
+  });
 });
 
 

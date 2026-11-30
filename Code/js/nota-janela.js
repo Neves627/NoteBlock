@@ -4,12 +4,13 @@
 
 const urlParams = new URLSearchParams(window.location.search);
 const notaId = parseInt(urlParams.get('id'), 10);
+const traduzirNota = (chave, valores) => window.appI18n.traduzir(chave, valores);
 
 let notas = window.notaAPI.carregarNotas();
 let notaAtual = notas.find(n => n.id === notaId);
 
 if (!notaAtual) {
-  alert('Nota não encontrada!');
+  alert(traduzirNota('note.notFound'));
   window.close();
 }
 
@@ -28,7 +29,8 @@ if (!Array.isArray(notaAtual.checklist)) {
 function atualizarEstadoPin() {
   if (!btnPin) return;
   btnPin.classList.toggle('ativo', notaAfixada);
-  btnPin.title = notaAfixada ? 'Desafixar do topo' : 'Afixar no topo';
+  btnPin.title = traduzirNota(notaAfixada ? 'note.unpinTop' : 'note.pinTop');
+  btnPin.setAttribute('aria-label', btnPin.title);
   btnPin.setAttribute('aria-pressed', String(notaAfixada));
 }
 
@@ -93,6 +95,7 @@ function guardarNota() {
   let listaAtualizada = window.notaAPI.carregarNotas();
   const index = listaAtualizada.findIndex(n => n.id === notaId);
   if (index !== -1) {
+    notaAtual.importante = listaAtualizada[index].importante;
     listaAtualizada[index] = notaAtual;
     window.notaAPI.guardarNotas(listaAtualizada);
   }
@@ -204,6 +207,8 @@ function inserirImagemRedimensionavel(src, styleProps = {}) {
   const btnApagar = document.createElement('button');
   btnApagar.className = 'btn-apagar-imagem';
   btnApagar.textContent = '✕';
+  btnApagar.title = traduzirNota('note.removeImage');
+  btnApagar.setAttribute('aria-label', btnApagar.title);
 
   wrapper.appendChild(img);
   wrapper.appendChild(btnApagar);
@@ -283,8 +288,17 @@ const btnDiasUteis = document.getElementById('btnDiasUteis');
 const btnGuardarAlarme = document.getElementById('btnGuardarAlarme');
 const erroAlarme = document.getElementById('erroAlarme');
 
-const NOMES_DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const CHAVES_DIAS_CURTOS = [
+  'days.sun',
+  'days.mon',
+  'days.tue',
+  'days.wed',
+  'days.thu',
+  'days.fri',
+  'days.sat'
+];
 let diasSelecionados = [];
+let seletorHora;
 
 const seletorData = flatpickr('#alarmeData', {
   dateFormat: 'Y-m-d',
@@ -296,12 +310,27 @@ const seletorData = flatpickr('#alarmeData', {
   }
 });
 
-flatpickr('#alarmeHora', {
+seletorHora = flatpickr('#alarmeHora', {
   enableTime: true,
   noCalendar: true,
   dateFormat: 'H:i',
   time_24hr: true
 });
+
+function atualizarIdiomaCalendario() {
+  const nomesLocale = {
+    'pt-PT': 'pt',
+    'en-GB': 'default',
+    'es-ES': 'es',
+    'fr-FR': 'fr',
+    'de-DE': 'de'
+  };
+  const locale =
+    flatpickr.l10ns[nomesLocale[window.appI18n.idiomaAtual]] || flatpickr.l10ns.default;
+  seletorData.set('locale', locale);
+  seletorHora.set('locale', locale);
+}
+atualizarIdiomaCalendario();
 
 btnAlarme.addEventListener('click', () => {
   painelAlarme.style.display = 'flex';
@@ -352,22 +381,23 @@ diasSemana.querySelectorAll('button').forEach((btn) => {
 });
 
 function descreverRepeticaoAlarme(alarme) {
+  const nomesDiasCurtos = CHAVES_DIAS_CURTOS.map((chave) => traduzirNota(chave));
   if (alarme.dias && alarme.dias.length) {
     const ordenados = [...alarme.dias].sort((a, b) => a - b);
-    if (ordenados.length === 7) return 'Todos os dias';
+    if (ordenados.length === 7) return traduzirNota('alarms.everyDay');
     if (
       ordenados.length === 5 &&
       [1, 2, 3, 4, 5].every((d) => ordenados.includes(d))
     ) {
-      return 'Dias úteis (Seg–Sex)';
+      return traduzirNota('alarms.weekdaysRepeat');
     }
-    return ordenados.map((d) => NOMES_DIAS_CURTOS[d]).join(', ');
+    return ordenados.map((d) => nomesDiasCurtos[d]).join(', ');
   }
   if (alarme.data) {
     const [ano, mes, dia] = alarme.data.split('-');
     return `${dia}/${mes}/${ano}`;
   }
-  return 'Todos os dias';
+  return traduzirNota('alarms.everyDay');
 }
 
 function renderizarListaAlarmes() {
@@ -375,7 +405,10 @@ function renderizarListaAlarmes() {
   listaAlarmes.innerHTML = '';
 
   if (notaAtual.alarmes.length === 0) {
-    listaAlarmes.innerHTML = '<div class="alarme-vazio">Sem alarmes nesta nota. Cria um abaixo.</div>';
+    const vazio = document.createElement('div');
+    vazio.className = 'alarme-vazio';
+    vazio.textContent = traduzirNota('alarms.noNoteAlarms');
+    listaAlarmes.appendChild(vazio);
     return;
   }
 
@@ -384,16 +417,38 @@ function renderizarListaAlarmes() {
     item.className = 'alarme-cartao';
 
     const repeticao = descreverRepeticaoAlarme(alarme);
-    const titulo = alarme.titulo && alarme.titulo.trim() ? alarme.titulo.trim() : 'Lembrete da nota';
+    const titulo = alarme.titulo && alarme.titulo.trim()
+      ? alarme.titulo.trim()
+      : traduzirNota('alarms.reminderTitle');
 
-    item.innerHTML = `
-      <div class="alarme-cartao-hora">${alarme.hora}</div>
-      <div class="alarme-cartao-info">
-        <div class="alarme-cartao-titulo">${titulo}</div>
-        <div class="alarme-cartao-meta">${repeticao}</div>
-      </div>
-      <button type="button" class="alarme-btn-remover" data-id="${alarme.id}" title="Remover alarme">🗑</button>
-    `;
+    const hora = document.createElement('div');
+    hora.className = 'alarme-cartao-hora';
+    hora.textContent = alarme.hora;
+
+    const info = document.createElement('div');
+    info.className = 'alarme-cartao-info';
+
+    const tituloElemento = document.createElement('div');
+    tituloElemento.className = 'alarme-cartao-titulo';
+    tituloElemento.textContent = titulo;
+
+    const repeticaoElemento = document.createElement('div');
+    repeticaoElemento.className = 'alarme-cartao-meta';
+    repeticaoElemento.textContent = repeticao;
+
+    const btnRemover = document.createElement('button');
+    btnRemover.type = 'button';
+    btnRemover.className = 'alarme-btn-remover';
+    btnRemover.dataset.id = alarme.id;
+    btnRemover.title = traduzirNota('alarms.remove');
+    btnRemover.setAttribute('aria-label', btnRemover.title);
+    btnRemover.textContent = '🗑';
+
+    info.appendChild(tituloElemento);
+    info.appendChild(repeticaoElemento);
+    item.appendChild(hora);
+    item.appendChild(info);
+    item.appendChild(btnRemover);
     listaAlarmes.appendChild(item);
   });
 }
@@ -409,12 +464,12 @@ function mostrarErroAlarme(mensagem) {
 
 btnGuardarAlarme.addEventListener('click', () => {
   if (!alarmeHora.value) {
-    mostrarErroAlarme('Escolhe uma hora para o alarme.');
+    mostrarErroAlarme(traduzirNota('alarms.chooseTime'));
     return;
   }
 
   if (diasSelecionados.length === 0 && !alarmeData.value) {
-    mostrarErroAlarme('Escolhe uma data ou pelo menos um dia da semana.');
+    mostrarErroAlarme(traduzirNota('alarms.chooseDateOrDay'));
     return;
   }
 
@@ -456,11 +511,21 @@ const painelTocar = document.getElementById('painelTocar');
 const btnPararAlarme = document.getElementById('btnPararAlarme');
 const tituloAlarmeAtivo = document.getElementById('tituloAlarmeAtivo');
 const textoAlarmeAtivo = document.getElementById('textoAlarmeAtivo');
+let alarmeAtivo = null;
+
+function atualizarTextoAlarmeAtivo() {
+  if (!alarmeAtivo) return;
+  tituloAlarmeAtivo.textContent = alarmeAtivo.titulo
+    ? alarmeAtivo.titulo
+    : (notaAtual.titulo || traduzirNota('alarms.defaultTitle'));
+  textoAlarmeAtivo.textContent =
+    notaAtual.conteudo.replace(/<[^>]*>?/gm, '').trim() || traduzirNota('alarms.reminderBody');
+}
 
 function tocarAlarme(alarme) {
+  alarmeAtivo = alarme;
   document.body.classList.add('a-tocar');
-  tituloAlarmeAtivo.textContent = alarme.titulo ? alarme.titulo : (notaAtual.titulo || 'Alarme');
-  textoAlarmeAtivo.textContent = notaAtual.conteudo.replace(/<[^>]*>?/gm, '').trim() || 'Tens um lembrete.';
+  atualizarTextoAlarmeAtivo();
   painelTocar.style.display = 'flex';
 
   try {
@@ -477,6 +542,7 @@ function tocarAlarme(alarme) {
 btnPararAlarme.addEventListener('click', () => {
   document.body.classList.remove('a-tocar');
   painelTocar.style.display = 'none';
+  alarmeAtivo = null;
   try {
     const audioAlarme = document.getElementById('somAlarme');
     if (audioAlarme) { audioAlarme.pause(); audioAlarme.currentTime = 0; }
@@ -525,7 +591,9 @@ const contadorChecklist = document.getElementById('contadorChecklist');
 function atualizarResumoChecklist() {
   const total = notaAtual.checklist.length;
   const concluidas = notaAtual.checklist.filter((item) => item.feita).length;
-  if (resumoChecklist) resumoChecklist.textContent = `${concluidas} de ${total} concluídas`;
+  if (resumoChecklist) {
+    resumoChecklist.textContent = traduzirNota('checklist.summary', { done: concluidas, total });
+  }
   if (contadorChecklist) contadorChecklist.textContent = String(total - concluidas);
 }
 
@@ -534,7 +602,10 @@ function renderizarChecklist() {
   listaChecklist.innerHTML = '';
 
   if (notaAtual.checklist.length === 0) {
-    listaChecklist.innerHTML = '<small style="text-align:center;opacity:0.7;padding:12px 0;">Sem tarefas nesta nota.</small>';
+    const vazio = document.createElement('small');
+    vazio.style.cssText = 'text-align:center;opacity:0.7;padding:12px 0;';
+    vazio.textContent = traduzirNota('checklist.noTasks');
+    listaChecklist.appendChild(vazio);
     atualizarResumoChecklist();
     return;
   }
@@ -565,6 +636,8 @@ function renderizarChecklist() {
     btnRemover.className = 'outline secondary';
     btnRemover.style.cssText = 'padding:0.1rem 0.35rem;margin:0;width:auto;font-size:0.7rem;border:none;';
     btnRemover.textContent = '✕';
+    btnRemover.title = traduzirNota('checklist.removeTask');
+    btnRemover.setAttribute('aria-label', btnRemover.title);
     btnRemover.addEventListener('click', () => {
       notaAtual.checklist = notaAtual.checklist.filter((t) => t.id !== item.id);
       renderizarChecklist();
@@ -607,6 +680,18 @@ if (btnFecharChecklist && painelChecklist) {
     painelChecklist.setAttribute('aria-hidden', 'true');
   });
 }
+
+window.addEventListener('idioma-alterado', () => {
+  atualizarEstadoPin();
+  atualizarIdiomaCalendario();
+  document.querySelectorAll('.btn-apagar-imagem').forEach((botao) => {
+    botao.title = traduzirNota('note.removeImage');
+    botao.setAttribute('aria-label', botao.title);
+  });
+  renderizarListaAlarmes();
+  renderizarChecklist();
+  atualizarTextoAlarmeAtivo();
+});
 
 if (btnAdicionarTarefa) btnAdicionarTarefa.addEventListener('click', adicionarTarefaChecklist);
 if (inputNovaTarefa) {

@@ -1,6 +1,6 @@
 {
   "name": "code",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "",
   "main": "main.js",
   "scripts": {
@@ -13,7 +13,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^44.4.5",
+    "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
