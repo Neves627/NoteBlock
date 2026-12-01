@@ -16,6 +16,7 @@ if (!notaAtual) {
 
 const btnFechar = document.getElementById('btnFechar');
 const btnPin = document.getElementById('btnPin');
+const btnLimparDesenho = document.getElementById('btnLimparDesenho');
 const tituloNotaInput = document.getElementById('tituloNotaInput');
 const texto = document.getElementById('texto');
 const canvas = document.getElementById('canvas');
@@ -154,10 +155,13 @@ document.getElementById('btnBorracha').addEventListener('click', () => {
   ctx.lineWidth = 12;
 });
 
-document.getElementById('btnLimpar').addEventListener('click', () => {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  guardarNota();
-});
+if (btnLimparDesenho) {
+  btnLimparDesenho.addEventListener('click', () => {
+    if (!window.confirm(traduzirNota('note.clearDrawingConfirm'))) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    guardarNota();
+  });
+}
 
 canvas.addEventListener('mousedown', (e) => {
   aDesenhar = true;

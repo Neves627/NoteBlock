@@ -11,6 +11,24 @@ contextBridge.exposeInMainWorld('notaAPI', {
   aoAlterarIdioma: (callback) => {
     ipcRenderer.on('idioma-alterado', (_event, idioma) => callback(idioma));
   },
+  exportarBackup: () =>
+    ipcRenderer.invoke('exportar-backup', store.get('listaNotas', [])),
+  importarBackup: async () => {
+    const resultado = await ipcRenderer.invoke('importar-backup', store.get('listaNotas', []));
+    if (!resultado.cancelado) {
+      store.set('listaNotas', resultado.notas);
+    }
+    return resultado;
+  },
+  exportarNota: (pedido) => ipcRenderer.invoke('exportar-nota', pedido),
+  eliminarNotaComUndo: (notaId) => ipcRenderer.invoke('eliminar-nota-com-undo', notaId),
+  desfazerEliminacaoNota: (token) => ipcRenderer.invoke('desfazer-eliminacao-nota', token),
+  aoEliminarNota: (callback) => {
+    ipcRenderer.on('nota-eliminada', (_event, eliminacao) => callback(eliminacao));
+  },
+  aoExpirarEliminacaoNota: (callback) => {
+    ipcRenderer.on('nota-eliminacao-expirada', (_event, token) => callback(token));
+  },
 
   abrirNotaJanela: (notaId) => ipcRenderer.send('abrir-nota', notaId),
   fecharNotaPorId: (notaId) => ipcRenderer.send('fechar-nota-id', notaId),

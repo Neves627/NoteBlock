@@ -188,6 +188,24 @@
           <i class="mdi mdi-plus text-base"></i>
           <span data-i18n="menu.create">Criar Nota</span>
         </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btnExportarBackup"
+            type="button"
+            class="btn btn-xs min-w-0 gap-1 border-purple-300 bg-white/70 text-purple-700 hover:bg-purple-50 dark:border-purple-400/30 dark:bg-[#221d35] dark:text-purple-200 dark:hover:bg-[#2b2442]"
+          >
+            <i class="mdi mdi-database-export text-sm" aria-hidden="true"></i>
+            <span data-i18n="menu.exportBackup">Exportar backup</span>
+          </button>
+          <button
+            id="btnImportarBackup"
+            type="button"
+            class="btn btn-xs min-w-0 gap-1 border-purple-300 bg-white/70 text-purple-700 hover:bg-purple-50 dark:border-purple-400/30 dark:bg-[#221d35] dark:text-purple-200 dark:hover:bg-[#2b2442]"
+          >
+            <i class="mdi mdi-database-import text-sm" aria-hidden="true"></i>
+            <span data-i18n="menu.importBackup">Importar backup</span>
+          </button>
+        </div>
       </div>
 
       <section class="mt-8 w-full max-w-md" aria-labelledby="tituloNotasAfixadas">
@@ -200,6 +218,8 @@
     </div>
 
   </main>
+
+  <div id="notificacoesContainer" aria-live="polite" aria-relevant="additions removals"></div>
 
   <script src="js/linguagens.js"></script>
   <script src="js/menu.js"></script>

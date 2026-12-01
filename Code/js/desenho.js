@@ -42,8 +42,9 @@ btnBorracha.addEventListener('click', () => {
   ctx.lineWidth = 12;
 });
 
-const btnLimpar = document.getElementById('btnLimpar');
-btnLimpar.addEventListener('click', () => {
+const btnLimparDesenho = document.getElementById('btnLimparDesenho');
+btnLimparDesenho.addEventListener('click', () => {
+  if (!window.confirm(window.appI18n.traduzir('note.clearDrawingConfirm'))) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   window.notaAPI.guardarDesenho(canvas.toDataURL());
 });

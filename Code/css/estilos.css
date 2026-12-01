@@ -163,7 +163,7 @@ body.desenhando #texto {
   right: 40px;
 }
 
-#btnLimpar {
+#btnLimparDesenho {
   right: 4px;
 }
 
@@ -892,19 +892,98 @@ html[data-theme="light"] body.corpo-menu .pinned-note-item:hover {
 
 html.dark .opcao-idioma,
 html[data-theme="dark"] .opcao-idioma {
-  color: #e2e8f0;
+  color: #e2e8f0 !important;
+}
+
+html.dark #menuIdiomas,
+html[data-theme="dark"] #menuIdiomas {
+  background-color: #221d35 !important;
+  border-color: rgba(167, 139, 250, 0.2) !important;
+  color: #f1f5f9 !important;
 }
 
 html.dark .opcao-idioma:hover,
 html.dark .opcao-idioma:focus-visible,
 html[data-theme="dark"] .opcao-idioma:hover,
 html[data-theme="dark"] .opcao-idioma:focus-visible {
-  background: #2b2442;
+  background: #3b3158 !important;
+  outline: 2px solid #a78bfa;
+  outline-offset: -2px;
 }
 
 html.dark .opcao-idioma[aria-checked="true"],
 html[data-theme="dark"] .opcao-idioma[aria-checked="true"] {
-  background: rgba(124, 58, 237, 0.2);
+  background: rgba(124, 58, 237, 0.35) !important;
+  color: #ddd6fe !important;
+}
+
+html.dark #btnExportarBackup,
+html.dark #btnImportarBackup,
+html[data-theme="dark"] #btnExportarBackup,
+html[data-theme="dark"] #btnImportarBackup {
+  background-color: #221d35 !important;
+  border-color: rgba(167, 139, 250, 0.3) !important;
+  color: #ddd6fe !important;
+}
+
+html.dark #btnExportarBackup:hover,
+html.dark #btnImportarBackup:hover,
+html[data-theme="dark"] #btnExportarBackup:hover,
+html[data-theme="dark"] #btnImportarBackup:hover {
+  background-color: #2b2442 !important;
+}
+
+#notificacoesContainer {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.notificacao-eliminacao {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #e2d9f3;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #1e1b2e;
+  box-shadow: 0 8px 24px rgba(30, 27, 46, 0.22);
+  font-size: 0.8rem;
+  pointer-events: auto;
+}
+
+.notificacao-eliminacao button {
+  flex: none;
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  background: transparent;
+  color: #6d28d9;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notificacao-eliminacao button:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+html.dark .notificacao-eliminacao,
+html[data-theme="dark"] .notificacao-eliminacao {
+  border-color: rgba(167, 139, 250, 0.3);
+  background: #221d35;
+  color: #f1f5f9;
+}
+
+html.dark .notificacao-eliminacao button,
+html[data-theme="dark"] .notificacao-eliminacao button {
   color: #c4b5fd;
 }
 

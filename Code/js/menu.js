@@ -9,11 +9,14 @@ const listaNotasContainer = document.getElementById('listaNotasContainer');
 const btnMinimizar = document.getElementById('btnMinimizar');
 const btnTema = document.getElementById('btnTema');
 const btnFechar = document.getElementById('btnFechar');
+const btnExportarBackup = document.getElementById('btnExportarBackup');
+const btnImportarBackup = document.getElementById('btnImportarBackup');
 const btnIdioma = document.getElementById('btnIdioma');
 const menuIdiomas = document.getElementById('menuIdiomas');
 const traduzirMenu = (chave, valores) => window.appI18n.traduzir(chave, valores);
 
 let termoPesquisa = '';
+const notificacoesEliminacao = new Map();
 
 // Mesmos IDs e CSS de fundos.js para refletir o fundo da nota na bolinha
 const FUNDOS_CSS = {
@@ -35,6 +38,123 @@ if (btnMinimizar) {
 if (btnFechar) {
   btnFechar.addEventListener('click', () => window.notaAPI.fecharJanela());
 }
+
+if (btnExportarBackup) {
+  btnExportarBackup.addEventListener('click', exportarBackup);
+}
+
+if (btnImportarBackup) {
+  btnImportarBackup.addEventListener('click', importarBackup);
+}
+
+async function exportarBackup() {
+  try {
+    const resultado = await window.notaAPI.exportarBackup();
+    if (!resultado.cancelado) {
+      window.alert(traduzirMenu('menu.exportCompleted'));
+    }
+  } catch (error) {
+    console.error('Erro ao exportar backup:', error);
+    window.alert(traduzirMenu('menu.backupError'));
+  }
+}
+
+async function importarBackup() {
+  try {
+    const resultado = await window.notaAPI.importarBackup();
+    if (resultado.cancelado) return;
+
+    renderizarListaNotas();
+    window.alert(
+      traduzirMenu('menu.backupImported', {
+        added: resultado.adicionadas,
+        updated: resultado.atualizadas
+      })
+    );
+  } catch (error) {
+    console.error('Erro ao importar backup:', error);
+    const chaveErro = String(error && error.message).includes('BACKUP_INVALIDO')
+      ? 'menu.backupInvalid'
+      : 'menu.backupError';
+    window.alert(traduzirMenu(chaveErro));
+  }
+}
+
+async function eliminarNotaComUndo(notaId) {
+  try {
+    await window.notaAPI.eliminarNotaComUndo(notaId);
+  } catch (error) {
+    console.error('Erro ao eliminar nota:', error);
+    window.alert(traduzirMenu('note.deleteError'));
+  }
+}
+
+function removerToastEliminacao(token) {
+  const toast = notificacoesEliminacao.get(token);
+  if (!toast) return;
+  toast.remove();
+  notificacoesEliminacao.delete(token);
+}
+
+function mostrarToastEliminacao(eliminacao) {
+  const container = document.getElementById('notificacoesContainer');
+  if (!container) {
+    console.error('Contentor de notificações de eliminação não encontrado.');
+    return;
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'notificacao-eliminacao';
+  toast.setAttribute('role', 'status');
+
+  const mensagem = document.createElement('span');
+  mensagem.textContent = `${traduzirMenu('note.deleted')} —`;
+
+  const btnDesfazer = document.createElement('button');
+  btnDesfazer.type = 'button';
+  btnDesfazer.textContent = traduzirMenu('note.undo');
+  btnDesfazer.setAttribute(
+    'aria-label',
+    traduzirMenu('note.undoDeleted', {
+      title: eliminacao.titulo || traduzirMenu('menu.untitled')
+    })
+  );
+  btnDesfazer.addEventListener('click', async () => {
+    btnDesfazer.disabled = true;
+    try {
+      const resultado = await window.notaAPI.desfazerEliminacaoNota(eliminacao.token);
+      removerToastEliminacao(eliminacao.token);
+      if (resultado.restaurada) {
+        renderizarListaNotas();
+      } else {
+        window.alert(traduzirMenu('note.undoExpired'));
+      }
+    } catch (error) {
+      console.error('Erro ao desfazer eliminação da nota:', error);
+      btnDesfazer.disabled = false;
+      window.alert(traduzirMenu('note.undoError'));
+    }
+  });
+
+  toast.appendChild(mensagem);
+  toast.appendChild(btnDesfazer);
+  container.appendChild(toast);
+  notificacoesEliminacao.set(eliminacao.token, toast);
+}
+
+window.notaAPI.aoEliminarNota((eliminacao) => {
+  if (!eliminacao || !eliminacao.token) {
+    console.error('Notificação de eliminação inválida recebida.');
+    return;
+  }
+
+  renderizarListaNotas();
+  mostrarToastEliminacao(eliminacao);
+});
+
+window.notaAPI.aoExpirarEliminacaoNota((token) => {
+  removerToastEliminacao(token);
+});
 
 function aplicarTema(tema) {
   const isDark = tema === 'dark';
@@ -196,6 +316,84 @@ function alternarImportanciaNota(notaId) {
   renderizarListaNotas();
 }
 
+function converterNoMarkdown(no) {
+  if (no.nodeType === Node.TEXT_NODE) {
+    return no.nodeValue || '';
+  }
+  if (no.nodeType !== Node.ELEMENT_NODE) return '';
+
+  const tag = no.tagName.toLowerCase();
+  const filhos = Array.from(no.childNodes).map(converterNoMarkdown).join('');
+
+  if (tag === 'br') return '\n';
+  if (tag === 'strong' || tag === 'b') return `**${filhos.trim()}**`;
+  if (tag === 'em' || tag === 'i') return `*${filhos.trim()}*`;
+  if (tag === 's' || tag === 'del' || tag === 'strike') return `~~${filhos.trim()}~~`;
+  if (/^h[1-6]$/.test(tag)) {
+    const nivel = Number(tag.slice(1));
+    return `${'#'.repeat(nivel)} ${filhos.trim()}\n\n`;
+  }
+  if (tag === 'blockquote') {
+    return `${filhos.trim().split('\n').map((linha) => `> ${linha}`).join('\n')}\n\n`;
+  }
+  if (tag === 'ul' || tag === 'ol') {
+    const itens = Array.from(no.children).map((item, indice) => {
+      const marcador = tag === 'ol' ? `${indice + 1}.` : '-';
+      return `${marcador} ${Array.from(item.childNodes).map(converterNoMarkdown).join('').trim()}`;
+    });
+    return `${itens.join('\n')}\n\n`;
+  }
+  if (tag === 'a') {
+    const destino = no.getAttribute('href');
+    return destino ? `[${filhos.trim()}](${destino})` : filhos;
+  }
+  if (tag === 'img') {
+    const alt = no.getAttribute('alt') || 'Imagem';
+    const origem = no.getAttribute('src');
+    return origem ? `![${alt}](${origem})` : `[${alt}]`;
+  }
+  if (tag === 'p' || tag === 'div') return `${filhos.trim()}\n\n`;
+  return filhos;
+}
+
+async function exportarNotaIndividual(notaId) {
+  const nota = window.notaAPI.carregarNotas().find(
+    (item) => String(item.id) === String(notaId)
+  );
+  if (!nota) {
+    console.warn(`Nota ${notaId} não encontrada ao exportar.`);
+    window.alert(traduzirMenu('menu.backupError'));
+    return;
+  }
+
+  const titulo = nota.titulo && nota.titulo.trim()
+    ? nota.titulo.trim()
+    : traduzirMenu('menu.untitled');
+  const documento = new DOMParser().parseFromString(nota.conteudo || '', 'text/html');
+  const markdownConteudo = Array.from(documento.body.childNodes)
+    .map(converterNoMarkdown)
+    .join('')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const textoConteudo = (documento.body.innerText || documento.body.textContent || '').trim();
+
+  try {
+    const resultado = await window.notaAPI.exportarNota({
+      notaId: nota.id,
+      titulo,
+      texto: `${titulo}\n\n${textoConteudo}`.trim(),
+      markdown: `# ${titulo}\n\n${markdownConteudo}`.trim()
+    });
+    if (!resultado.cancelado) {
+      window.alert(traduzirMenu('menu.exportCompleted'));
+    }
+  } catch (error) {
+    console.error('Erro ao exportar nota:', error);
+    window.alert(traduzirMenu('menu.backupError'));
+  }
+}
+
 // Renderizar lista de notas na barra lateral
 function renderizarListaNotas() {
   if (!listaNotasContainer) return;
@@ -273,21 +471,19 @@ function renderizarListaNotas() {
 
     btnApagar.addEventListener('click', (e) => {
       e.stopPropagation();
+      eliminarNotaComUndo(nota.id);
+    });
 
-        const nomeNota = nota.titulo && nota.titulo.trim()
-          ? nota.titulo.trim()
-          : traduzirMenu('menu.deleteFallback');
-      const confirmado = window.confirm(traduzirMenu('menu.deleteConfirm', { title: nomeNota }));
-      if (!confirmado) return;
-
-      const restantes = window.notaAPI.carregarNotas().filter((n) => n.id !== nota.id);
-      window.notaAPI.guardarNotas(restantes);
-
-      if (window.notaAPI && typeof window.notaAPI.fecharNotaPorId === 'function') {
-        window.notaAPI.fecharNotaPorId(nota.id);
-      }
-
-      renderizarListaNotas();
+    const btnExportarNota = document.createElement('button');
+    btnExportarNota.type = 'button';
+    btnExportarNota.title = traduzirMenu('menu.exportNote');
+    btnExportarNota.setAttribute('aria-label', btnExportarNota.title);
+    btnExportarNota.className =
+      'btn btn-ghost btn-xs btn-square opacity-60 group-hover:opacity-100 text-purple-600 hover:bg-purple-100/60 dark:text-purple-300 dark:hover:bg-purple-900/30 rounded-lg shrink-0';
+    btnExportarNota.innerHTML = '<i class="mdi mdi-file-export-outline text-sm" aria-hidden="true"></i>';
+    btnExportarNota.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportarNotaIndividual(nota.id);
     });
 
     item.addEventListener('click', () => {
@@ -295,7 +491,11 @@ function renderizarListaNotas() {
     });
 
     item.appendChild(esquerda);
-    item.appendChild(btnApagar);
+    const acoes = document.createElement('div');
+    acoes.className = 'flex items-center gap-0.5 shrink-0';
+    acoes.appendChild(btnExportarNota);
+    acoes.appendChild(btnApagar);
+    item.appendChild(acoes);
     listaNotasContainer.appendChild(item);
   });
 }

@@ -1,6 +1,8 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Tray } = require('electron');
 const { configurarAtualizacoes } = require('./updater');
 const Store = require('electron-store');
+const { randomUUID } = require('crypto');
+const fs = require('fs').promises;
 const path = require('path');
 
 if (process.platform === 'win32') {
@@ -12,8 +14,11 @@ const iconPath = path.join(__dirname, 'images', 'icon.ico');
 const IDIOMAS_SUPORTADOS = new Set(['pt-PT', 'en-GB', 'es-ES', 'fr-FR', 'de-DE']);
 
 let isQuitting = false;
+let menuWindow = null;
+let tray = null;
 const janelasNotas = new Map();
 const timersLimites = new Map();
+const eliminacoesPendentes = new Map();
 
 function limparTimerNota(notaId) {
   const timer = timersLimites.get(notaId);
@@ -95,12 +100,131 @@ function createMenuWindow() {
       sandbox: false
     }
   });
+  menuWindow = win;
 
   win.once('ready-to-show', () => {
     win.show();
   });
 
+  win.on('minimize', (event) => {
+    event.preventDefault();
+    win.hide();
+  });
+
+  win.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
+
+  win.on('closed', () => {
+    if (menuWindow === win) {
+      menuWindow = null;
+    }
+  });
+
   win.loadFile('menu.html');
+}
+
+function mostrarMenu() {
+  if (!menuWindow || menuWindow.isDestroyed()) return;
+  if (menuWindow.isMinimized()) menuWindow.restore();
+  menuWindow.show();
+  menuWindow.focus();
+}
+
+function enviarEventoMenu(canal, dados) {
+  if (!menuWindow || menuWindow.isDestroyed()) return;
+
+  const enviar = () => {
+    if (menuWindow && !menuWindow.isDestroyed()) {
+      menuWindow.webContents.send(canal, dados);
+    }
+  };
+
+  if (menuWindow.webContents.isLoading()) {
+    menuWindow.webContents.once('did-finish-load', enviar);
+  } else {
+    enviar();
+  }
+}
+
+function alternarNotas() {
+  const notas = Array.from(janelasNotas.values()).filter((win) => !win.isDestroyed());
+  if (notas.length === 0) {
+    mostrarMenu();
+    return;
+  }
+
+  const algumaVisivel = notas.some((win) => win.isVisible());
+  notas.forEach((win) => {
+    if (algumaVisivel) {
+      win.hide();
+    } else {
+      win.show();
+    }
+  });
+
+  if (!algumaVisivel) {
+    notas[notas.length - 1].focus();
+  }
+}
+
+function criarBandeja() {
+  tray = new Tray(iconPath);
+  tray.setToolTip('NoteBlock');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir NoteBlock', click: mostrarMenu },
+    { label: 'Alternar notas (Ctrl+Shift+N)', click: alternarNotas },
+    { type: 'separator' },
+    { label: 'Sair', click: () => app.quit() }
+  ]));
+  tray.on('click', mostrarMenu);
+}
+
+function validarBackup(backup) {
+  if (
+    !backup ||
+    backup.formato !== 'noteblock-backup' ||
+    backup.versao !== 1 ||
+    !Array.isArray(backup.notas)
+  ) {
+    throw new Error('BACKUP_INVALIDO');
+  }
+
+  const ids = new Set();
+  backup.notas.forEach((nota) => {
+    if (
+      !nota ||
+      typeof nota !== 'object' ||
+      Array.isArray(nota) ||
+      !(
+        (typeof nota.id === 'number' && Number.isFinite(nota.id)) ||
+        (typeof nota.id === 'string' && nota.id.trim())
+      ) ||
+      (nota.titulo !== undefined && typeof nota.titulo !== 'string') ||
+      (nota.conteudo !== undefined && typeof nota.conteudo !== 'string')
+    ) {
+      throw new Error('BACKUP_INVALIDO');
+    }
+
+    const id = String(nota.id);
+    if (ids.has(id)) {
+      throw new Error('BACKUP_INVALIDO');
+    }
+    ids.add(id);
+  });
+
+  return backup.notas;
+}
+
+function nomeFicheiroSeguro(nome) {
+  const nomeSeguro = String(nome || 'nota')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .replace(/[. ]+$/g, '')
+    .trim();
+  return nomeSeguro || 'nota';
 }
 
 function createNoteWindow(notaId) {
@@ -201,6 +325,10 @@ app.on('before-quit', () => {
   prepararEncerramento();
 });
 
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
 process.on('SIGINT', () => {
   prepararEncerramento();
   app.exit(0);
@@ -215,6 +343,10 @@ app.whenReady().then(() => {
   app.setAppUserModelId('com.noteblock.app');
 
   createMenuWindow();
+  criarBandeja();
+  if (!globalShortcut.register('CommandOrControl+Shift+N', alternarNotas)) {
+    console.warn('Não foi possível registar o atalho global Ctrl+Shift+N.');
+  }
   reabrirNotasGuardadas();
 
   if (app.isPackaged) {
@@ -235,7 +367,11 @@ ipcMain.on('abrir-nota', (event, notaId) => {
 ipcMain.on('minimizar-janela', (event) => {
   const janela = BrowserWindow.fromWebContents(event.sender);
   if (janela) {
-    janela.minimize();
+    if (janela === menuWindow) {
+      janela.hide();
+    } else {
+      janela.minimize();
+    }
   }
 });
 
@@ -247,6 +383,82 @@ ipcMain.on('fechar-nota-id', (event, notaId) => {
       win.close();
     }
   });
+});
+
+ipcMain.handle('eliminar-nota-com-undo', async (_event, notaId) => {
+  const notas = store.get('listaNotas', []);
+  const indice = notas.findIndex((nota) => String(nota.id) === String(notaId));
+  if (indice === -1) {
+    throw new Error('NOTA_NAO_ENCONTRADA');
+  }
+
+  const nota = notas[indice];
+  const entradaJanela = Array.from(janelasNotas.entries()).find(
+    ([id]) => String(id) === String(notaId)
+  );
+  const janelaNota = entradaJanela ? entradaJanela[1] : null;
+  const token = randomUUID();
+  const eliminacao = {
+    nota,
+    indice,
+    idAnterior: indice > 0 ? notas[indice - 1].id : null,
+    idSeguinte: indice + 1 < notas.length ? notas[indice + 1].id : null,
+    estavaAberta: Boolean(janelaNota && !janelaNota.isDestroyed()),
+    timer: null
+  };
+
+  eliminacoesPendentes.set(token, eliminacao);
+  store.set('listaNotas', notas.filter((_item, index) => index !== indice));
+  if (janelaNota && !janelaNota.isDestroyed()) {
+    janelaNota.close();
+  }
+
+  mostrarMenu();
+  enviarEventoMenu('nota-eliminada', {
+    token,
+    titulo: typeof nota.titulo === 'string' ? nota.titulo : ''
+  });
+
+  eliminacao.timer = setTimeout(() => {
+    eliminacoesPendentes.delete(token);
+    enviarEventoMenu('nota-eliminacao-expirada', token);
+  }, 5000);
+
+  return { token };
+});
+
+ipcMain.handle('desfazer-eliminacao-nota', async (_event, token) => {
+  const eliminacao = eliminacoesPendentes.get(token);
+  if (!eliminacao) {
+    return { restaurada: false };
+  }
+
+  const notas = store.get('listaNotas', []);
+  if (notas.some((nota) => String(nota.id) === String(eliminacao.nota.id))) {
+    throw new Error('NOTA_ID_CONFLITO');
+  }
+
+  const indiceSeguinte = eliminacao.idSeguinte === null
+    ? -1
+    : notas.findIndex((nota) => String(nota.id) === String(eliminacao.idSeguinte));
+  const indiceAnterior = eliminacao.idAnterior === null
+    ? -1
+    : notas.findIndex((nota) => String(nota.id) === String(eliminacao.idAnterior));
+  const indiceRestauracao = indiceSeguinte !== -1
+    ? indiceSeguinte
+    : indiceAnterior !== -1
+      ? indiceAnterior + 1
+      : Math.min(eliminacao.indice, notas.length);
+  notas.splice(indiceRestauracao, 0, eliminacao.nota);
+  store.set('listaNotas', notas);
+  clearTimeout(eliminacao.timer);
+  eliminacoesPendentes.delete(token);
+
+  if (eliminacao.estavaAberta) {
+    createNoteWindow(eliminacao.nota.id);
+  }
+
+  return { restaurada: true };
 });
 
 ipcMain.on('definir-sempre-no-topo-nota', (event, { notaId, estado }) => {
@@ -270,4 +482,125 @@ ipcMain.on('definir-idioma', (_event, idioma) => {
   });
 });
 
+ipcMain.handle('exportar-backup', async (event, notas) => {
+  if (!Array.isArray(notas)) {
+    throw new Error('Não foi possível exportar notas inválidas.');
+  }
+
+  const janela = BrowserWindow.fromWebContents(event.sender);
+  const resultado = await dialog.showSaveDialog(janela, {
+    title: 'Exportar backup NoteBlock',
+    defaultPath: 'NoteBlock-backup.json',
+    filters: [{ name: 'Backup NoteBlock (*.json)', extensions: ['json'] }]
+  });
+  if (resultado.canceled || !resultado.filePath) {
+    return { cancelado: true };
+  }
+
+  const backup = {
+    formato: 'noteblock-backup',
+    versao: 1,
+    exportadoEm: new Date().toISOString(),
+    notas
+  };
+  await fs.writeFile(resultado.filePath, JSON.stringify(backup, null, 2), 'utf8');
+  return { cancelado: false };
+});
+
+ipcMain.handle('importar-backup', async (event, notasAtuais) => {
+  if (!Array.isArray(notasAtuais)) {
+    throw new Error('Não foi possível importar notas inválidas.');
+  }
+
+  const janela = BrowserWindow.fromWebContents(event.sender);
+  const resultado = await dialog.showOpenDialog(janela, {
+    title: 'Importar backup NoteBlock',
+    properties: ['openFile'],
+    filters: [{ name: 'Backup NoteBlock (*.json)', extensions: ['json'] }]
+  });
+  if (resultado.canceled || resultado.filePaths.length === 0) {
+    return { cancelado: true };
+  }
+
+  const conteudo = await fs.readFile(resultado.filePaths[0], 'utf8');
+  let backup;
+  try {
+    backup = JSON.parse(conteudo);
+  } catch (_error) {
+    throw new Error('BACKUP_INVALIDO');
+  }
+
+  const notasImportadas = validarBackup(backup);
+  const notasMescladas = notasAtuais.slice();
+  const indicesPorId = new Map(
+    notasMescladas.map((nota, index) => [String(nota.id), index])
+  );
+  const idsAtualizados = [];
+  let adicionadas = 0;
+  let atualizadas = 0;
+
+  notasImportadas.forEach((nota) => {
+    const id = String(nota.id);
+    const indiceExistente = indicesPorId.get(id);
+    if (indiceExistente === undefined) {
+      indicesPorId.set(id, notasMescladas.length);
+      notasMescladas.push(nota);
+      adicionadas += 1;
+    } else {
+      idsAtualizados.push(notasMescladas[indiceExistente].id);
+      notasMescladas[indiceExistente] = nota;
+      atualizadas += 1;
+    }
+  });
+
+  store.set('listaNotas', notasMescladas);
+  idsAtualizados.forEach((notaId) => {
+    const win = janelasNotas.get(notaId);
+    if (win && !win.isDestroyed()) {
+      win.webContents.reload();
+    }
+  });
+
+  return {
+    cancelado: false,
+    notas: notasMescladas,
+    adicionadas,
+    atualizadas
+  };
+});
+
+ipcMain.handle('exportar-nota', async (event, pedido) => {
+  if (
+    !pedido ||
+    (typeof pedido.notaId !== 'number' && typeof pedido.notaId !== 'string') ||
+    typeof pedido.titulo !== 'string' ||
+    typeof pedido.texto !== 'string' ||
+    typeof pedido.markdown !== 'string'
+  ) {
+    throw new Error('Não foi possível exportar a nota.');
+  }
+
+  const nomeBase = nomeFicheiroSeguro(pedido.titulo);
+  const janela = BrowserWindow.fromWebContents(event.sender);
+  const resultado = await dialog.showSaveDialog(janela, {
+    title: 'Exportar nota',
+    defaultPath: `${nomeBase}.md`,
+    filters: [
+      { name: 'Markdown (*.md)', extensions: ['md'] },
+      { name: 'Texto (*.txt)', extensions: ['txt'] }
+    ]
+  });
+  if (resultado.canceled || !resultado.filePath) {
+    return { cancelado: true };
+  }
+
+  const extensao = path.extname(resultado.filePath).toLowerCase();
+  const usarTexto = extensao === '.txt' || (extensao !== '.md' && resultado.filterIndex === 1);
+  await fs.writeFile(
+    resultado.filePath,
+    usarTexto ? pedido.texto : pedido.markdown,
+    'utf8'
+  );
+  return { cancelado: false };
+});
 
