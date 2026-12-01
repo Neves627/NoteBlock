@@ -16,6 +16,11 @@ body {
   box-sizing: border-box;
 }
 
+body.corpo-nota {
+  height: auto;
+  min-height: 100%;
+}
+
 ::-webkit-scrollbar {
   display: none;
 }
@@ -45,7 +50,7 @@ input, button {
   margin-top: 10px;
   outline: none;
   position: relative;
-  min-height: calc(100% - 60px);
+  min-height: calc(100vh - 92px);
 }
 
 #texto.empty::before {

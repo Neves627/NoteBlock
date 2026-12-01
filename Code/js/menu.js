@@ -377,13 +377,16 @@ async function exportarNotaIndividual(notaId) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   const textoConteudo = (documento.body.innerText || documento.body.textContent || '').trim();
+  const fundoMarkdown = Object.prototype.hasOwnProperty.call(FUNDOS_CSS, nota.fundo)
+    ? nota.fundo
+    : 'amarelo';
 
   try {
     const resultado = await window.notaAPI.exportarNota({
       notaId: nota.id,
       titulo,
       texto: `${titulo}\n\n${textoConteudo}`.trim(),
-      markdown: `# ${titulo}\n\n${markdownConteudo}`.trim()
+      markdown: `<!-- noteblock-background: ${fundoMarkdown} -->\n\n# ${titulo}\n\n${markdownConteudo}`.trim()
     });
     if (!resultado.cancelado) {
       window.alert(traduzirMenu('menu.exportCompleted'));

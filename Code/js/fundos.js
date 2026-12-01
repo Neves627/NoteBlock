@@ -31,7 +31,7 @@ function aplicarFundo(id) {
   const fundo = FUNDOS.find((f) => f.id === id) || FUNDOS[0];
   fundoAtualId = fundo.id;
   document.body.style.background = fundo.css;
-  document.body.style.backgroundAttachment = 'fixed';
+  document.body.style.backgroundAttachment = 'scroll';
 }
 
 // --- Painel com as miniaturas ---

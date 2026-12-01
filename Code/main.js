@@ -219,6 +219,155 @@ function validarBackup(backup) {
   return backup.notas;
 }
 
+function escaparHtml(valor) {
+  return String(valor)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatarMarkdownInline(texto) {
+  const formatarTexto = (valor) => escaparHtml(valor)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<strong>$1</strong>')
+    .replace(/~~(.+?)~~/g, '<s>$1</s>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/_(.+?)_/g, '<em>$1</em>');
+  const links = /(!?)\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let html = '';
+  let posicao = 0;
+  let resultado;
+
+  while ((resultado = links.exec(texto)) !== null) {
+    html += formatarTexto(texto.slice(posicao, resultado.index));
+    const imagem = resultado[1] === '!';
+    const url = resultado[3];
+    const urlPermitida = imagem
+      ? /^(https?:\/\/|data:image\/(?:png|jpeg|gif|webp);base64,)/i.test(url)
+      : /^(https?:\/\/|mailto:)/i.test(url);
+
+    if (!urlPermitida) {
+      html += formatarTexto(resultado[2]);
+    } else if (imagem) {
+      html += `<img alt="${escaparHtml(resultado[2])}" src="${escaparHtml(url)}">`;
+    } else {
+      html += `<a href="${escaparHtml(url)}">${formatarTexto(resultado[2])}</a>`;
+    }
+
+    posicao = links.lastIndex;
+  }
+
+  return html + formatarTexto(texto.slice(posicao));
+}
+
+function converterMarkdownParaHtml(markdown) {
+  const linhas = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const blocos = [];
+  let indice = 0;
+
+  while (indice < linhas.length) {
+    const linha = linhas[indice].trim();
+    if (!linha) {
+      indice += 1;
+      continue;
+    }
+
+    const cabecalho = linha.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (cabecalho) {
+      const nivel = cabecalho[1].length;
+      blocos.push(`<h${nivel}>${formatarMarkdownInline(cabecalho[2])}</h${nivel}>`);
+      indice += 1;
+      continue;
+    }
+
+    if (/^>\s?/.test(linha)) {
+      const citacao = [];
+      while (indice < linhas.length && /^>\s?/.test(linhas[indice].trim())) {
+        citacao.push(linhas[indice].trim().replace(/^>\s?/, ''));
+        indice += 1;
+      }
+      blocos.push(`<blockquote>${converterMarkdownParaHtml(citacao.join('\n'))}</blockquote>`);
+      continue;
+    }
+
+    const itemLista = linha.match(/^([-*+]|\d+\.)\s+(.+)$/);
+    if (itemLista) {
+      const tag = /^\d/.test(itemLista[1]) ? 'ol' : 'ul';
+      const itens = [];
+      while (indice < linhas.length) {
+        const item = linhas[indice].trim().match(/^([-*+]|\d+\.)\s+(.+)$/);
+        if (!item || (/^\d/.test(item[1]) ? 'ol' : 'ul') !== tag) break;
+        itens.push(`<li>${formatarMarkdownInline(item[2])}</li>`);
+        indice += 1;
+      }
+      blocos.push(`<${tag}>${itens.join('')}</${tag}>`);
+      continue;
+    }
+
+    const paragrafo = [linha];
+    indice += 1;
+    while (indice < linhas.length && linhas[indice].trim()) {
+      const proximaLinha = linhas[indice].trim();
+      if (/^(#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/.test(proximaLinha)) break;
+      paragrafo.push(proximaLinha);
+      indice += 1;
+    }
+    blocos.push(`<p>${paragrafo.map(formatarMarkdownInline).join('<br>')}</p>`);
+  }
+
+  return blocos.join('');
+}
+
+function criarNotaMarkdown(markdown, nomeFicheiro, notasAtuais) {
+  const metadadosFundo = markdown.match(
+    /^<!-- noteblock-background:[ \t]*([a-z0-9-]+)[ \t]*-->[ \t]*\r?\n(?:[ \t]*\r?\n)?/
+  );
+  const fundosValidos = new Set([
+    'amarelo',
+    'rosa',
+    'azul',
+    'verde',
+    'lilas',
+    'pastel',
+    'por-do-sol',
+    'pautado'
+  ]);
+  const fundo = metadadosFundo && fundosValidos.has(metadadosFundo[1])
+    ? metadadosFundo[1]
+    : undefined;
+  if (metadadosFundo) markdown = markdown.slice(metadadosFundo[0].length);
+
+  const linhas = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const indiceTitulo = linhas.findIndex((linha) => linha.trim());
+  let titulo = nomeFicheiro;
+
+  if (indiceTitulo !== -1) {
+    const cabecalho = linhas[indiceTitulo].trim().match(/^#\s+(.+)$/);
+    if (cabecalho) {
+      titulo = cabecalho[1].trim();
+      linhas.splice(indiceTitulo, 1);
+    }
+  }
+
+  const idsExistentes = new Set(notasAtuais.map((nota) => String(nota.id)));
+  let id = Date.now();
+  while (idsExistentes.has(String(id))) id += 1;
+
+  return {
+    id,
+    titulo: titulo || 'Nota importada',
+    conteudo: converterMarkdownParaHtml(linhas.join('\n')),
+    ...(fundo ? { fundo } : {}),
+    desenho: '',
+    afixada: false,
+    importante: false,
+    checklist: [],
+    alarmes: []
+  };
+}
+
 function nomeFicheiroSeguro(nome) {
   const nomeSeguro = String(nome || 'nota')
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
@@ -514,23 +663,38 @@ ipcMain.handle('importar-backup', async (event, notasAtuais) => {
 
   const janela = BrowserWindow.fromWebContents(event.sender);
   const resultado = await dialog.showOpenDialog(janela, {
-    title: 'Importar backup NoteBlock',
+    title: 'Importar backup ou nota NoteBlock',
     properties: ['openFile'],
-    filters: [{ name: 'Backup NoteBlock (*.json)', extensions: ['json'] }]
+    filters: [{
+      name: 'Backup NoteBlock ou nota Markdown (*.json; *.md)',
+      extensions: ['json', 'md']
+    }]
   });
   if (resultado.canceled || resultado.filePaths.length === 0) {
     return { cancelado: true };
   }
 
-  const conteudo = await fs.readFile(resultado.filePaths[0], 'utf8');
-  let backup;
-  try {
-    backup = JSON.parse(conteudo);
-  } catch (_error) {
-    throw new Error('BACKUP_INVALIDO');
+  const caminhoFicheiro = resultado.filePaths[0];
+  const conteudo = await fs.readFile(caminhoFicheiro, 'utf8');
+  let notasImportadas;
+  if (path.extname(caminhoFicheiro).toLowerCase() === '.md') {
+    notasImportadas = [
+      criarNotaMarkdown(
+        conteudo,
+        path.basename(caminhoFicheiro, path.extname(caminhoFicheiro)),
+        notasAtuais
+      )
+    ];
+  } else {
+    let backup;
+    try {
+      backup = JSON.parse(conteudo);
+    } catch (_error) {
+      throw new Error('BACKUP_INVALIDO');
+    }
+    notasImportadas = validarBackup(backup);
   }
 
-  const notasImportadas = validarBackup(backup);
   const notasMescladas = notasAtuais.slice();
   const indicesPorId = new Map(
     notasMescladas.map((nota, index) => [String(nota.id), index])
