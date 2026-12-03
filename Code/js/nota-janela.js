@@ -283,10 +283,23 @@ const btnAlarme = document.getElementById('btnAlarme');
 const painelAlarme = document.getElementById('painelAlarme');
 const btnFecharPainel = document.getElementById('btnFecharPainel');
 const listaAlarmes = document.getElementById('listaAlarmes');
+const vistaListaAlarmes = document.getElementById('vistaListaAlarmes');
+const vistaCriacaoAlarme = document.getElementById('vistaCriacaoAlarme');
+const btnVistaListaAlarmes = document.getElementById('btnVistaListaAlarmes');
+const btnVistaCriacaoAlarme = document.getElementById('btnVistaCriacaoAlarme');
+const btnAdicionarAlarme = document.getElementById('btnAdicionarAlarme');
+const contadorAlarmes = document.getElementById('contadorAlarmes');
 const alarmeTitulo = document.getElementById('alarmeTitulo');
 const alarmeData = document.getElementById('alarmeData');
 const alarmeHora = document.getElementById('alarmeHora');
 const alarmeSom = document.getElementById('alarmeSom');
+const btnPrevisualizarSom = document.getElementById('btnPrevisualizarSom');
+const audioPrevisualizacao = new Audio();
+let pedidoPrevisualizacao = 0;
+const alarmeVolume = document.getElementById('alarmeVolume');
+const alarmeVolumeValor = document.getElementById('alarmeVolumeValor');
+let volumeAlarmeGlobal = 1;
+let volumeAlarmePersistido = 1;
 const diasSemana = document.getElementById('diasSemana');
 const btnDiasUteis = document.getElementById('btnDiasUteis');
 const btnGuardarAlarme = document.getElementById('btnGuardarAlarme');
@@ -336,19 +349,52 @@ function atualizarIdiomaCalendario() {
 }
 atualizarIdiomaCalendario();
 
-btnAlarme.addEventListener('click', () => {
-  painelAlarme.style.display = 'flex';
+btnAlarme.addEventListener('click', async () => {
+  selecionarVistaAlarme(notaAtual.alarmes.length ? 'lista' : 'criacao');
+  try {
+    await window.notaAPI.ajustarJanelaAlarme(true);
+    painelAlarme.style.display = 'flex';
+  } catch (erro) {
+    console.error('Não foi possível ampliar a janela para criar um alarme:', erro);
+    painelAlarme.style.display = 'flex';
+    mostrarErroAlarme(traduzirNota('alarms.windowResizeError'));
+  }
 });
 
-btnFecharPainel.addEventListener('click', () => {
+async function fecharPainelAlarme() {
+  pararPrevisualizacaoSom();
   painelAlarme.style.display = 'none';
-});
+  try {
+    await window.notaAPI.ajustarJanelaAlarme(false);
+  } catch (erro) {
+    console.error('Não foi possível restaurar o tamanho da janela:', erro);
+    painelAlarme.style.display = 'flex';
+    mostrarErroAlarme(traduzirNota('alarms.windowResizeError'));
+    return;
+  }
+}
+
+btnFecharPainel.addEventListener('click', fecharPainelAlarme);
 
 painelAlarme.addEventListener('click', (e) => {
   if (e.target === painelAlarme) {
-    painelAlarme.style.display = 'none';
+    fecharPainelAlarme();
   }
 });
+
+btnVistaListaAlarmes.addEventListener('click', () => selecionarVistaAlarme('lista'));
+btnVistaCriacaoAlarme.addEventListener('click', () => selecionarVistaAlarme('criacao'));
+btnAdicionarAlarme.addEventListener('click', () => selecionarVistaAlarme('criacao'));
+
+function selecionarVistaAlarme(vista) {
+  const mostrarLista = vista === 'lista';
+  vistaListaAlarmes.hidden = !mostrarLista;
+  vistaCriacaoAlarme.hidden = mostrarLista;
+  btnVistaListaAlarmes.classList.toggle('ativo', mostrarLista);
+  btnVistaListaAlarmes.setAttribute('aria-pressed', String(mostrarLista));
+  btnVistaCriacaoAlarme.classList.toggle('ativo', !mostrarLista);
+  btnVistaCriacaoAlarme.setAttribute('aria-pressed', String(!mostrarLista));
+}
 
 if (btnDiasUteis) {
   btnDiasUteis.addEventListener('click', () => {
@@ -407,11 +453,21 @@ function descreverRepeticaoAlarme(alarme) {
 function renderizarListaAlarmes() {
   if (!notaAtual.alarmes) notaAtual.alarmes = [];
   listaAlarmes.innerHTML = '';
+  contadorAlarmes.textContent = String(notaAtual.alarmes.length);
 
   if (notaAtual.alarmes.length === 0) {
     const vazio = document.createElement('div');
     vazio.className = 'alarme-vazio';
-    vazio.textContent = traduzirNota('alarms.noNoteAlarms');
+    const icone = document.createElement('span');
+    icone.className = 'alarme-vazio-icone';
+    icone.textContent = '⏰';
+    const tituloVazio = document.createElement('strong');
+    tituloVazio.textContent = traduzirNota('alarms.emptyListTitle');
+    const descricaoVazia = document.createElement('small');
+    descricaoVazia.textContent = traduzirNota('alarms.emptyListHint');
+    vazio.appendChild(icone);
+    vazio.appendChild(tituloVazio);
+    vazio.appendChild(descricaoVazia);
     listaAlarmes.appendChild(vazio);
     return;
   }
@@ -457,6 +513,7 @@ function renderizarListaAlarmes() {
   });
 }
 renderizarListaAlarmes();
+selecionarVistaAlarme(notaAtual.alarmes.length ? 'lista' : 'criacao');
 
 function mostrarErroAlarme(mensagem) {
   erroAlarme.textContent = mensagem;
@@ -465,6 +522,80 @@ function mostrarErroAlarme(mensagem) {
     erroAlarme.style.display = 'none';
   }, 3000);
 }
+
+function definirVolumeAlarme(volume) {
+  volumeAlarmeGlobal = volume;
+  const percentagem = Math.round(volume * 100);
+  alarmeVolume.value = percentagem;
+  alarmeVolumeValor.textContent = `${percentagem}%`;
+  audioPrevisualizacao.volume = volume;
+
+  const audioAlarme = document.getElementById('somAlarme');
+  if (audioAlarme) audioAlarme.volume = volume;
+}
+
+alarmeVolume.addEventListener('input', () => {
+  definirVolumeAlarme(Number(alarmeVolume.value) / 100);
+});
+
+alarmeVolume.addEventListener('change', async () => {
+  try {
+    volumeAlarmePersistido = await window.notaAPI.guardarVolumeAlarme(volumeAlarmeGlobal);
+    definirVolumeAlarme(volumeAlarmePersistido);
+  } catch (erro) {
+    console.error('Não foi possível guardar o volume do alarme:', erro);
+    definirVolumeAlarme(volumeAlarmePersistido);
+    mostrarErroAlarme(traduzirNota('alarms.volumeSaveError'));
+  }
+});
+
+window.notaAPI.aoAlterarVolumeAlarme((volume) => {
+  volumeAlarmePersistido = volume;
+  definirVolumeAlarme(volume);
+});
+
+window.notaAPI.carregarVolumeAlarme()
+  .then((volume) => {
+    volumeAlarmePersistido = volume;
+    definirVolumeAlarme(volume);
+  })
+  .catch((erro) => {
+    console.error('Não foi possível carregar o volume do alarme:', erro);
+  });
+
+function pararPrevisualizacaoSom() {
+  pedidoPrevisualizacao += 1;
+  audioPrevisualizacao.pause();
+  audioPrevisualizacao.currentTime = 0;
+  btnPrevisualizarSom.textContent = traduzirNota('alarms.previewSound');
+}
+
+btnPrevisualizarSom.addEventListener('click', () => {
+  if (!audioPrevisualizacao.paused) {
+    pararPrevisualizacaoSom();
+    return;
+  }
+
+  audioPrevisualizacao.src = alarmeSom.value;
+  audioPrevisualizacao.volume = volumeAlarmeGlobal;
+  audioPrevisualizacao.currentTime = 0;
+  const pedidoAtual = ++pedidoPrevisualizacao;
+  audioPrevisualizacao.play()
+    .then(() => {
+      if (pedidoAtual === pedidoPrevisualizacao && !audioPrevisualizacao.paused) {
+        btnPrevisualizarSom.textContent = traduzirNota('alarms.stopPreview');
+      }
+    }).catch((erro) => {
+      if (pedidoAtual !== pedidoPrevisualizacao) return;
+      pararPrevisualizacaoSom();
+      if (erro.name !== 'AbortError') {
+        mostrarErroAlarme(traduzirNota('alarms.previewError'));
+      }
+    });
+});
+
+audioPrevisualizacao.addEventListener('ended', pararPrevisualizacaoSom);
+alarmeSom.addEventListener('change', pararPrevisualizacaoSom);
 
 btnGuardarAlarme.addEventListener('click', () => {
   if (!alarmeHora.value) {
@@ -491,11 +622,13 @@ btnGuardarAlarme.addEventListener('click', () => {
   guardarNota();
   renderizarListaAlarmes();
 
+  pararPrevisualizacaoSom();
   alarmeTitulo.value = '';
   diasSelecionados = [];
   diasSemana.querySelectorAll('button').forEach(b => b.classList.remove('ativo'));
   seletorData.clear();
   erroAlarme.style.display = 'none';
+  selecionarVistaAlarme('lista');
 });
 
 listaAlarmes.addEventListener('click', (e) => {
@@ -527,6 +660,7 @@ function atualizarTextoAlarmeAtivo() {
 }
 
 function tocarAlarme(alarme) {
+  pararPrevisualizacaoSom();
   alarmeAtivo = alarme;
   document.body.classList.add('a-tocar');
   atualizarTextoAlarmeAtivo();
@@ -536,6 +670,7 @@ function tocarAlarme(alarme) {
     const audioAlarme = document.getElementById('somAlarme');
     if (audioAlarme) {
       audioAlarme.src = alarme.som || 'sons/alarme1.mp3';
+      audioAlarme.volume = volumeAlarmeGlobal;
       audioAlarme.currentTime = 0;
       audioAlarme.loop = true;
       audioAlarme.play().catch(e => {});

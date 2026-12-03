@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, Tray } = require('electron');
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, Tray } = require('electron');
 const { configurarAtualizacoes } = require('./updater');
 const Store = require('electron-store');
 const { randomUUID } = require('crypto');
@@ -17,6 +17,7 @@ let isQuitting = false;
 let menuWindow = null;
 let tray = null;
 const janelasNotas = new Map();
+const limitesNotasAntesAlarme = new Map();
 const timersLimites = new Map();
 const eliminacoesPendentes = new Map();
 
@@ -39,7 +40,7 @@ function obterLarguraBaseNota(notaId, win) {
 function guardarLimitesNota(notaId, win) {
   limparTimerNota(notaId);
   if (!win || win.isDestroyed()) return;
-  const bounds = win.getBounds();
+  const bounds = limitesNotasAntesAlarme.get(win.id) || win.getBounds();
 
   if (typeof bounds.width === 'number' && typeof bounds.height === 'number') {
     const tamanhosNotas = store.get('tamanhosNotas', {});
@@ -449,6 +450,10 @@ function createNoteWindow(notaId) {
     }
   });
 
+  win.on('closed', () => {
+    limitesNotasAntesAlarme.delete(win.id);
+  });
+
   win.loadFile('index.html', { query: { id: notaId } });
 }
 
@@ -511,6 +516,59 @@ ipcMain.on('fechar-janela', (event) => {
 
 ipcMain.on('abrir-nota', (event, notaId) => {
   createNoteWindow(notaId);
+});
+
+ipcMain.handle('ajustar-janela-alarme', (event, aberta) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed() || !win.notaId) {
+    throw new Error('JANELA_NOTA_INDISPONIVEL');
+  }
+  if (typeof aberta !== 'boolean') {
+    throw new Error('ESTADO_PAINEL_ALARME_INVALIDO');
+  }
+
+  if (aberta) {
+    if (limitesNotasAntesAlarme.has(win.id)) return true;
+
+    const bounds = win.getBounds();
+    const workArea = screen.getDisplayMatching(bounds).workArea;
+    const width = Math.min(Math.max(bounds.width, 520), workArea.width);
+    const height = Math.min(Math.max(bounds.height, 680), workArea.height);
+    const x = Math.min(Math.max(bounds.x, workArea.x), workArea.x + workArea.width - width);
+    const y = Math.min(Math.max(bounds.y, workArea.y), workArea.y + workArea.height - height);
+
+    limitesNotasAntesAlarme.set(win.id, bounds);
+    win.setBounds({ x, y, width, height }, true);
+    return true;
+  }
+
+  const boundsOriginais = limitesNotasAntesAlarme.get(win.id);
+  if (boundsOriginais) {
+    win.setBounds(boundsOriginais, true);
+    limitesNotasAntesAlarme.delete(win.id);
+  }
+  return true;
+});
+
+ipcMain.handle('carregar-volume-alarme', () => {
+  const volume = store.get('volumeAlarme', 1);
+  return typeof volume === 'number' && Number.isFinite(volume) && volume >= 0 && volume <= 1
+    ? volume
+    : 1;
+});
+
+ipcMain.handle('guardar-volume-alarme', (_event, volume) => {
+  if (typeof volume !== 'number' || !Number.isFinite(volume) || volume < 0 || volume > 1) {
+    throw new Error('VOLUME_ALARME_INVALIDO');
+  }
+
+  store.set('volumeAlarme', volume);
+  BrowserWindow.getAllWindows().forEach((janela) => {
+    if (!janela.isDestroyed()) {
+      janela.webContents.send('volume-alarme-alterado', volume);
+    }
+  });
+  return volume;
 });
 
 ipcMain.on('minimizar-janela', (event) => {

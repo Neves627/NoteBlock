@@ -85,53 +85,90 @@
         <button id="btnFecharPainel" title="Fechar" data-i18n-title="alarms.close" aria-label="Fechar" data-i18n-aria-label="alarms.close">✕</button>
       </div>
 
-      <div id="listaAlarmes" class="alarme-lista"></div>
-
-      <div class="novo-alarme alarme-form">
-        <div class="alarme-campo">
-          <label for="alarmeTitulo" data-i18n="alarms.titleOptional">Título (opcional)</label>
-          <input type="text" id="alarmeTitulo" placeholder="Ex.: Reunião, tomar medicação..." data-i18n-placeholder="alarms.titlePlaceholder">
-        </div>
-
-        <div class="alarme-linha-2col">
-          <div class="alarme-campo">
-            <label for="alarmeHora" data-i18n="alarms.time">Hora</label>
-            <input type="time" id="alarmeHora" value="09:00">
-          </div>
-          <div class="alarme-campo">
-            <label for="alarmeSom" data-i18n="alarms.sound">Som</label>
-            <select id="alarmeSom">
-              <option value="sons/alarme1.mp3" data-i18n="alarms.soundDefault">🔔 Alarme Padrão</option>
-              <option value="sons/digital.mp3" data-i18n="alarms.soundDigital">⚡ Digital</option>
-              <option value="sons/suave.mp3" data-i18n="alarms.soundSoft">🎵 Sino Suave</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="alarme-campo">
-          <div class="alarme-label-row">
-            <label data-i18n="alarms.repeatDays">Repetir nos dias</label>
-            <button type="button" id="btnDiasUteis" class="alarme-chip-acao" data-i18n="alarms.weekdaysButton">Seg–Sex</button>
-          </div>
-          <div id="diasSemana" class="alarme-dias-grid">
-            <button type="button" data-dia="0" data-i18n="alarms.daySun">Dom</button>
-            <button type="button" data-dia="1" data-i18n="alarms.dayMon">Seg</button>
-            <button type="button" data-dia="2" data-i18n="alarms.dayTue">Ter</button>
-            <button type="button" data-dia="3" data-i18n="alarms.dayWed">Qua</button>
-            <button type="button" data-dia="4" data-i18n="alarms.dayThu">Qui</button>
-            <button type="button" data-dia="5" data-i18n="alarms.dayFri">Sex</button>
-            <button type="button" data-dia="6" data-i18n="alarms.daySat">Sáb</button>
-          </div>
-        </div>
-
-        <div class="alarme-campo">
-          <label for="alarmeData"><span data-i18n="alarms.dateSpecific">Ou numa data específica</span> <span class="alarme-dica" data-i18n="alarms.dateHint">(se não escolheres dias)</span></label>
-          <input type="date" id="alarmeData" placeholder="Escolher data..." data-i18n-placeholder="alarms.datePlaceholder">
-        </div>
-
-        <div id="erroAlarme" class="alarme-erro" style="display:none;"></div>
-        <button type="button" id="btnGuardarAlarme" class="alarme-btn-guardar"><span aria-hidden="true">+ </span><span data-i18n="alarms.save">Guardar alarme</span></button>
+      <div class="alarme-abas" role="group" aria-label="Alarmes" data-i18n-aria-label="alarms.title">
+        <button type="button" id="btnVistaListaAlarmes" class="alarme-aba ativo" aria-pressed="true">
+          <span data-i18n="alarms.savedTab">Guardados</span>
+          <span id="contadorAlarmes" class="alarme-contador">0</span>
+        </button>
+        <button type="button" id="btnVistaCriacaoAlarme" class="alarme-aba" aria-pressed="false" data-i18n="alarms.newAlarm">Novo alarme</button>
       </div>
+
+      <section id="vistaListaAlarmes" class="alarme-vista" aria-labelledby="btnVistaListaAlarmes">
+        <div class="alarme-lista-cabecalho">
+          <div>
+            <strong data-i18n="alarms.savedHeading">Alarmes guardados</strong>
+            <small data-i18n="alarms.savedHint">Lembretes definidos para esta nota.</small>
+          </div>
+          <button type="button" id="btnAdicionarAlarme" class="alarme-btn-adicionar">
+            <span aria-hidden="true">+</span>
+            <span data-i18n="alarms.newAlarm">Novo alarme</span>
+          </button>
+        </div>
+        <div id="listaAlarmes" class="alarme-lista"></div>
+      </section>
+
+      <section id="vistaCriacaoAlarme" class="alarme-vista" aria-labelledby="btnVistaCriacaoAlarme" hidden>
+        <div class="novo-alarme alarme-form">
+          <div class="alarme-form-cabecalho">
+            <strong data-i18n="alarms.newAlarm">Novo alarme</strong>
+            <small data-i18n="alarms.formHint">Define quando e como queres ser lembrado.</small>
+          </div>
+
+          <div class="alarme-campo">
+            <label for="alarmeTitulo" data-i18n="alarms.titleOptional">Título (opcional)</label>
+            <input type="text" id="alarmeTitulo" placeholder="Ex.: Reunião, tomar medicação..." data-i18n-placeholder="alarms.titlePlaceholder">
+          </div>
+
+          <div class="alarme-linha-2col">
+            <div class="alarme-campo">
+              <label for="alarmeHora" data-i18n="alarms.time">Hora</label>
+              <input type="time" id="alarmeHora" value="09:00">
+            </div>
+            <div class="alarme-campo">
+              <label for="alarmeSom" data-i18n="alarms.sound">Som</label>
+              <select id="alarmeSom">
+                <option value="sons/alarme1.mp3" data-i18n="alarms.soundDefault">🔔 Alarme Padrão</option>
+                <option value="sons/digital.mp3" data-i18n="alarms.soundDigital">⚡ Digital</option>
+                <option value="sons/suave.mp3" data-i18n="alarms.soundSoft">🎵 Sino Suave</option>
+              </select>
+              <button type="button" id="btnPrevisualizarSom" class="alarme-btn-previsualizar" data-i18n="alarms.previewSound">Ouvir som</button>
+            </div>
+          </div>
+
+          <div class="alarme-volume-campo">
+            <div class="alarme-volume-cabecalho">
+              <label for="alarmeVolume" data-i18n="alarms.volume">Volume</label>
+              <output id="alarmeVolumeValor" for="alarmeVolume">100%</output>
+            </div>
+            <input type="range" id="alarmeVolume" min="0" max="100" step="1" value="100" aria-label="Volume do alarme" data-i18n-aria-label="alarms.volume">
+            <small data-i18n="alarms.globalVolumeHint">Afeta todos os alarmes.</small>
+          </div>
+
+          <div class="alarme-campo">
+            <div class="alarme-label-row">
+              <label data-i18n="alarms.repeatDays">Repetir nos dias</label>
+              <button type="button" id="btnDiasUteis" class="alarme-chip-acao" data-i18n="alarms.weekdaysButton">Seg–Sex</button>
+            </div>
+            <div id="diasSemana" class="alarme-dias-grid">
+              <button type="button" data-dia="0" data-i18n="alarms.daySun">Dom</button>
+              <button type="button" data-dia="1" data-i18n="alarms.dayMon">Seg</button>
+              <button type="button" data-dia="2" data-i18n="alarms.dayTue">Ter</button>
+              <button type="button" data-dia="3" data-i18n="alarms.dayWed">Qua</button>
+              <button type="button" data-dia="4" data-i18n="alarms.dayThu">Qui</button>
+              <button type="button" data-dia="5" data-i18n="alarms.dayFri">Sex</button>
+              <button type="button" data-dia="6" data-i18n="alarms.daySat">Sáb</button>
+            </div>
+          </div>
+
+          <div class="alarme-campo">
+            <label for="alarmeData"><span data-i18n="alarms.dateSpecific">Ou numa data específica</span> <span class="alarme-dica" data-i18n="alarms.dateHint">(se não escolheres dias)</span></label>
+            <input type="date" id="alarmeData" placeholder="Escolher data..." data-i18n-placeholder="alarms.datePlaceholder">
+          </div>
+
+          <div id="erroAlarme" class="alarme-erro" style="display:none;"></div>
+          <button type="button" id="btnGuardarAlarme" class="alarme-btn-guardar"><span aria-hidden="true">+ </span><span data-i18n="alarms.save">Guardar alarme</span></button>
+        </div>
+      </section>
     </div>
   </div>
 

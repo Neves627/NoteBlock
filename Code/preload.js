@@ -7,6 +7,12 @@ contextBridge.exposeInMainWorld('notaAPI', {
   carregarNotas: () => store.get('listaNotas', []),
   guardarNotas: (notas) => store.set('listaNotas', notas),
   carregarIdioma: () => store.get('idioma', 'pt-PT'),
+  carregarVolumeAlarme: () => ipcRenderer.invoke('carregar-volume-alarme'),
+  guardarVolumeAlarme: (volume) => ipcRenderer.invoke('guardar-volume-alarme', volume),
+  aoAlterarVolumeAlarme: (callback) => {
+    ipcRenderer.on('volume-alarme-alterado', (_event, volume) => callback(volume));
+  },
+  ajustarJanelaAlarme: (aberta) => ipcRenderer.invoke('ajustar-janela-alarme', aberta),
   definirIdioma: (idioma) => ipcRenderer.send('definir-idioma', idioma),
   aoAlterarIdioma: (callback) => {
     ipcRenderer.on('idioma-alterado', (_event, idioma) => callback(idioma));
