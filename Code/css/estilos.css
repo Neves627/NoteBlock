@@ -552,12 +552,18 @@ body.desenhando #texto {
   border-radius: 12px;
   background: #ffffff;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .alarme-cartao:hover {
   border-color: #a78bfa;
   box-shadow: 0 4px 12px rgba(109, 40, 217, 0.08);
+}
+
+.alarme-cartao:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
 }
 
 .alarme-cartao-hora {
@@ -570,6 +576,12 @@ body.desenhando #texto {
   color: #6d28d9;
   line-height: 1.1;
   text-align: center;
+}
+
+.alarme-cartao-icone {
+  flex-shrink: 0;
+  font-size: 20px;
+  line-height: 1;
 }
 
 .alarme-cartao-info {
@@ -681,6 +693,53 @@ body.desenhando #texto {
 .alarme-form select:focus {
   border-color: #7c3aed;
   box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+.alarme-icones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#seletoresIconesAlarme:focus-within {
+  outline: none;
+  box-shadow: none;
+}
+
+.alarme-form button.alarme-icone-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 7px 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 9px;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.alarme-form button.alarme-icone-opcao > span:first-child {
+  font-size: 17px;
+}
+
+.alarme-form button.alarme-icone-opcao:hover,
+.alarme-form button.alarme-icone-opcao.ativo {
+  border-color: #7c3aed;
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+
+.alarme-form button.alarme-icone-opcao:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
 }
 
 .alarme-form button.alarme-btn-previsualizar {
@@ -853,6 +912,11 @@ body.desenhando #texto {
 
 body.a-tocar {
   animation: alarmeAnimacao 1s ease-in-out infinite;
+}
+
+.alarme-icone-ativo {
+  font-size: 48px;
+  line-height: 1;
 }
 
 /* ============================================

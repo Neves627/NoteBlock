@@ -290,9 +290,13 @@ const btnVistaCriacaoAlarme = document.getElementById('btnVistaCriacaoAlarme');
 const btnAdicionarAlarme = document.getElementById('btnAdicionarAlarme');
 const contadorAlarmes = document.getElementById('contadorAlarmes');
 const alarmeTitulo = document.getElementById('alarmeTitulo');
+const tituloFormularioAlarme = document.getElementById('tituloFormularioAlarme');
 const alarmeData = document.getElementById('alarmeData');
 const alarmeHora = document.getElementById('alarmeHora');
 const alarmeSom = document.getElementById('alarmeSom');
+const seletoresIconesAlarme = document.getElementById('seletoresIconesAlarme');
+const iconeBotaoGuardarAlarme = document.getElementById('iconeBotaoGuardarAlarme');
+const textoBotaoGuardarAlarme = document.getElementById('textoBotaoGuardarAlarme');
 const btnPrevisualizarSom = document.getElementById('btnPrevisualizarSom');
 const audioPrevisualizacao = new Audio();
 let pedidoPrevisualizacao = 0;
@@ -304,6 +308,20 @@ const diasSemana = document.getElementById('diasSemana');
 const btnDiasUteis = document.getElementById('btnDiasUteis');
 const btnGuardarAlarme = document.getElementById('btnGuardarAlarme');
 const erroAlarme = document.getElementById('erroAlarme');
+const ICONES_ALARME = {
+  comida: '🍽️',
+  banho: '🛁',
+  escrita: '✍️',
+  relaxar: '🧘',
+  filme: '🎬',
+  reuniao: '🤝',
+  trabalho: '💼'
+};
+
+function obterIconeAlarme(alarme) {
+  if (!alarme || !Object.prototype.hasOwnProperty.call(ICONES_ALARME, alarme.icone)) return '';
+  return ICONES_ALARME[alarme.icone];
+}
 
 const CHAVES_DIAS_CURTOS = [
   'days.sun',
@@ -315,6 +333,7 @@ const CHAVES_DIAS_CURTOS = [
   'days.sat'
 ];
 let diasSelecionados = [];
+let alarmeEmEdicaoId = null;
 let seletorHora;
 
 const seletorData = flatpickr('#alarmeData', {
@@ -383,17 +402,85 @@ painelAlarme.addEventListener('click', (e) => {
 });
 
 btnVistaListaAlarmes.addEventListener('click', () => selecionarVistaAlarme('lista'));
-btnVistaCriacaoAlarme.addEventListener('click', () => selecionarVistaAlarme('criacao'));
-btnAdicionarAlarme.addEventListener('click', () => selecionarVistaAlarme('criacao'));
+btnVistaCriacaoAlarme.addEventListener('click', () => {
+  if (alarmeEmEdicaoId === null) iniciarNovoAlarme();
+  else selecionarVistaAlarme('criacao');
+});
+btnAdicionarAlarme.addEventListener('click', iniciarNovoAlarme);
 
 function selecionarVistaAlarme(vista) {
   const mostrarLista = vista === 'lista';
+  if (mostrarLista && alarmeEmEdicaoId !== null) {
+    alarmeEmEdicaoId = null;
+    atualizarRotulosFormularioAlarme();
+  }
   vistaListaAlarmes.hidden = !mostrarLista;
   vistaCriacaoAlarme.hidden = mostrarLista;
   btnVistaListaAlarmes.classList.toggle('ativo', mostrarLista);
   btnVistaListaAlarmes.setAttribute('aria-pressed', String(mostrarLista));
   btnVistaCriacaoAlarme.classList.toggle('ativo', !mostrarLista);
   btnVistaCriacaoAlarme.setAttribute('aria-pressed', String(!mostrarLista));
+}
+
+function atualizarRotulosFormularioAlarme() {
+  const editando = alarmeEmEdicaoId !== null;
+  const chaveRotulo = editando ? 'alarms.editAlarm' : 'alarms.newAlarm';
+  tituloFormularioAlarme.textContent = traduzirNota(chaveRotulo);
+  btnVistaCriacaoAlarme.textContent = traduzirNota(chaveRotulo);
+  iconeBotaoGuardarAlarme.textContent = editando ? '✓ ' : '+ ';
+  textoBotaoGuardarAlarme.textContent = traduzirNota(
+    editando ? 'alarms.saveChanges' : 'alarms.save'
+  );
+}
+
+window.addEventListener('idioma-alterado', atualizarRotulosFormularioAlarme);
+
+function definirIconeAlarmeSelecionado(chave) {
+  seletoresIconesAlarme.querySelectorAll('.alarme-icone-opcao').forEach((opcao) => {
+    const selecionada = opcao.dataset.icone === chave;
+    opcao.classList.toggle('ativo', selecionada);
+    opcao.setAttribute('aria-pressed', String(selecionada));
+  });
+}
+
+function iniciarNovoAlarme() {
+  alarmeEmEdicaoId = null;
+  pararPrevisualizacaoSom();
+  alarmeTitulo.value = '';
+  alarmeHora.value = '09:00';
+  seletorHora.setDate('09:00', false, 'H:i');
+  alarmeSom.value = 'sons/alarme1.mp3';
+  diasSelecionados = [];
+  diasSemana.querySelectorAll('button').forEach((botao) => {
+    botao.classList.remove('ativo');
+  });
+  seletorData.clear();
+  definirIconeAlarmeSelecionado(null);
+  erroAlarme.style.display = 'none';
+  atualizarRotulosFormularioAlarme();
+  selecionarVistaAlarme('criacao');
+}
+
+function editarAlarme(alarme) {
+  pararPrevisualizacaoSom();
+  alarmeEmEdicaoId = alarme.id;
+  alarmeTitulo.value = alarme.titulo || '';
+  alarmeHora.value = alarme.hora || '09:00';
+  seletorHora.setDate(alarme.hora || '09:00', false, 'H:i');
+  alarmeSom.value = alarme.som || 'sons/alarme1.mp3';
+  diasSelecionados = Array.isArray(alarme.dias) ? [...alarme.dias] : [];
+  diasSemana.querySelectorAll('button').forEach((botao) => {
+    botao.classList.toggle('ativo', diasSelecionados.includes(Number(botao.dataset.dia)));
+  });
+  if (diasSelecionados.length || !alarme.data) {
+    seletorData.clear();
+  } else {
+    seletorData.setDate(alarme.data, false, 'Y-m-d');
+  }
+  definirIconeAlarmeSelecionado(alarme.icone);
+  erroAlarme.style.display = 'none';
+  atualizarRotulosFormularioAlarme();
+  selecionarVistaAlarme('criacao');
 }
 
 if (btnDiasUteis) {
@@ -475,11 +562,18 @@ function renderizarListaAlarmes() {
   notaAtual.alarmes.forEach((alarme) => {
     const item = document.createElement('div');
     item.className = 'alarme-cartao';
+    item.setAttribute('role', 'group');
+    item.dataset.id = alarme.id;
+    item.tabIndex = 0;
 
     const repeticao = descreverRepeticaoAlarme(alarme);
     const titulo = alarme.titulo && alarme.titulo.trim()
       ? alarme.titulo.trim()
       : traduzirNota('alarms.reminderTitle');
+    item.setAttribute(
+      'aria-label',
+      `${traduzirNota('alarms.editAlarm')}: ${titulo}, ${alarme.hora}`
+    );
 
     const hora = document.createElement('div');
     hora.className = 'alarme-cartao-hora';
@@ -495,6 +589,15 @@ function renderizarListaAlarmes() {
     const repeticaoElemento = document.createElement('div');
     repeticaoElemento.className = 'alarme-cartao-meta';
     repeticaoElemento.textContent = repeticao;
+
+    const icone = obterIconeAlarme(alarme);
+    if (icone) {
+      const iconeElemento = document.createElement('span');
+      iconeElemento.className = 'alarme-cartao-icone';
+      iconeElemento.setAttribute('aria-hidden', 'true');
+      iconeElemento.textContent = icone;
+      item.appendChild(iconeElemento);
+    }
 
     const btnRemover = document.createElement('button');
     btnRemover.type = 'button';
@@ -514,6 +617,15 @@ function renderizarListaAlarmes() {
 }
 renderizarListaAlarmes();
 selecionarVistaAlarme(notaAtual.alarmes.length ? 'lista' : 'criacao');
+
+seletoresIconesAlarme.addEventListener('click', (evento) => {
+  const botao = evento.target.closest('.alarme-icone-opcao');
+  if (!botao) return;
+
+  definirIconeAlarmeSelecionado(
+    botao.classList.contains('ativo') ? null : botao.dataset.icone
+  );
+});
 
 function mostrarErroAlarme(mensagem) {
   erroAlarme.textContent = mensagem;
@@ -610,20 +722,39 @@ btnGuardarAlarme.addEventListener('click', () => {
 
   if (!notaAtual.alarmes) notaAtual.alarmes = [];
 
-  notaAtual.alarmes.push({
-    id: Date.now(),
+  const dadosAlarme = {
     titulo: alarmeTitulo.value.trim(),
+    icone: seletoresIconesAlarme.querySelector('.alarme-icone-opcao.ativo')?.dataset.icone || null,
     hora: alarmeHora.value,
     dias: diasSelecionados.length ? [...diasSelecionados].sort((a, b) => a - b) : null,
     data: diasSelecionados.length ? null : alarmeData.value,
     som: alarmeSom.value
-  });
+  };
+
+  if (alarmeEmEdicaoId !== null) {
+    const alarmeEmEdicao = notaAtual.alarmes.find(
+      (alarme) => String(alarme.id) === String(alarmeEmEdicaoId)
+    );
+    if (!alarmeEmEdicao) {
+      mostrarErroAlarme(traduzirNota('alarms.editNotFound'));
+      return;
+    }
+    Object.assign(alarmeEmEdicao, dadosAlarme);
+  } else {
+    notaAtual.alarmes.push({ id: Date.now(), ...dadosAlarme });
+  }
 
   guardarNota();
   renderizarListaAlarmes();
 
   pararPrevisualizacaoSom();
+  alarmeEmEdicaoId = null;
+  atualizarRotulosFormularioAlarme();
   alarmeTitulo.value = '';
+  seletoresIconesAlarme.querySelectorAll('.alarme-icone-opcao').forEach((opcao) => {
+    opcao.classList.remove('ativo');
+    opcao.setAttribute('aria-pressed', 'false');
+  });
   diasSelecionados = [];
   diasSemana.querySelectorAll('button').forEach(b => b.classList.remove('ativo'));
   seletorData.clear();
@@ -632,13 +763,37 @@ btnGuardarAlarme.addEventListener('click', () => {
 });
 
 listaAlarmes.addEventListener('click', (e) => {
-  const btnRemover = e.target.closest('.alarme-btn-remover');
+  const alvo = e.target instanceof Element ? e.target : null;
+  if (!alvo) return;
+
+  const btnRemover = alvo.closest('.alarme-btn-remover');
   if (btnRemover) {
     const id = parseInt(btnRemover.dataset.id, 10);
     notaAtual.alarmes = notaAtual.alarmes.filter(a => a.id !== id);
     guardarNota();
     renderizarListaAlarmes();
+    return;
   }
+
+  const cartao = alvo.closest('.alarme-cartao');
+  if (!cartao) return;
+  const alarme = notaAtual.alarmes.find(
+    (item) => String(item.id) === cartao.dataset.id
+  );
+  if (alarme) editarAlarme(alarme);
+});
+
+listaAlarmes.addEventListener('keydown', (evento) => {
+  if (evento.target.closest('button')) return;
+  if (evento.key !== 'Enter' && evento.key !== ' ') return;
+
+  const cartao = evento.target.closest('.alarme-cartao');
+  if (!cartao) return;
+  evento.preventDefault();
+  const alarme = notaAtual.alarmes.find(
+    (item) => String(item.id) === cartao.dataset.id
+  );
+  if (alarme) editarAlarme(alarme);
 });
 
 // ============================================
@@ -648,10 +803,13 @@ const painelTocar = document.getElementById('painelTocar');
 const btnPararAlarme = document.getElementById('btnPararAlarme');
 const tituloAlarmeAtivo = document.getElementById('tituloAlarmeAtivo');
 const textoAlarmeAtivo = document.getElementById('textoAlarmeAtivo');
+const iconeAlarmeAtivo = document.getElementById('iconeAlarmeAtivo');
 let alarmeAtivo = null;
 
 function atualizarTextoAlarmeAtivo() {
   if (!alarmeAtivo) return;
+  iconeAlarmeAtivo.textContent = obterIconeAlarme(alarmeAtivo);
+  iconeAlarmeAtivo.hidden = !iconeAlarmeAtivo.textContent;
   tituloAlarmeAtivo.textContent = alarmeAtivo.titulo
     ? alarmeAtivo.titulo
     : (notaAtual.titulo || traduzirNota('alarms.defaultTitle'));

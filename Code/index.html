@@ -110,13 +110,26 @@
       <section id="vistaCriacaoAlarme" class="alarme-vista" aria-labelledby="btnVistaCriacaoAlarme" hidden>
         <div class="novo-alarme alarme-form">
           <div class="alarme-form-cabecalho">
-            <strong data-i18n="alarms.newAlarm">Novo alarme</strong>
+            <strong id="tituloFormularioAlarme" data-i18n="alarms.newAlarm">Novo alarme</strong>
             <small data-i18n="alarms.formHint">Define quando e como queres ser lembrado.</small>
           </div>
 
           <div class="alarme-campo">
             <label for="alarmeTitulo" data-i18n="alarms.titleOptional">Título (opcional)</label>
             <input type="text" id="alarmeTitulo" placeholder="Ex.: Reunião, tomar medicação..." data-i18n-placeholder="alarms.titlePlaceholder">
+          </div>
+
+          <div class="alarme-campo">
+            <label data-i18n="alarms.iconOptional">Ícone (opcional)</label>
+            <div id="seletoresIconesAlarme" class="alarme-icones" role="group" aria-label="Ícone do alarme" data-i18n-aria-label="alarms.iconOptional">
+              <button type="button" class="alarme-icone-opcao" data-icone="comida" aria-pressed="false" aria-label="Comida" data-i18n-aria-label="alarms.iconFood"><span aria-hidden="true">🍽️</span><span data-i18n="alarms.iconFood">Comida</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="banho" aria-pressed="false" aria-label="Banho" data-i18n-aria-label="alarms.iconBath"><span aria-hidden="true">🛁</span><span data-i18n="alarms.iconBath">Banho</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="escrita" aria-pressed="false" aria-label="Escrever" data-i18n-aria-label="alarms.iconWriting"><span aria-hidden="true">✍️</span><span data-i18n="alarms.iconWriting">Escrever</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="relaxar" aria-pressed="false" aria-label="Relaxar" data-i18n-aria-label="alarms.iconRelax"><span aria-hidden="true">🧘</span><span data-i18n="alarms.iconRelax">Relaxar</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="filme" aria-pressed="false" aria-label="Filme" data-i18n-aria-label="alarms.iconMovie"><span aria-hidden="true">🎬</span><span data-i18n="alarms.iconMovie">Filme</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="reuniao" aria-pressed="false" aria-label="Reunião" data-i18n-aria-label="alarms.iconMeeting"><span aria-hidden="true">🤝</span><span data-i18n="alarms.iconMeeting">Reunião</span></button>
+              <button type="button" class="alarme-icone-opcao" data-icone="trabalho" aria-pressed="false" aria-label="Trabalho" data-i18n-aria-label="alarms.iconWork"><span aria-hidden="true">💼</span><span data-i18n="alarms.iconWork">Trabalho</span></button>
+            </div>
           </div>
 
           <div class="alarme-linha-2col">
@@ -166,7 +179,7 @@
           </div>
 
           <div id="erroAlarme" class="alarme-erro" style="display:none;"></div>
-          <button type="button" id="btnGuardarAlarme" class="alarme-btn-guardar"><span aria-hidden="true">+ </span><span data-i18n="alarms.save">Guardar alarme</span></button>
+          <button type="button" id="btnGuardarAlarme" class="alarme-btn-guardar"><span id="iconeBotaoGuardarAlarme" aria-hidden="true">+ </span><span id="textoBotaoGuardarAlarme" data-i18n="alarms.save">Guardar alarme</span></button>
         </div>
       </section>
     </div>
@@ -175,6 +188,7 @@
   <!-- Painel de Alarme a Tocar -->
   <div id="painelTocar" class="painel-overlay" style="display:none;">
     <div class="painel-conteudo" style="text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px;">
+      <span id="iconeAlarmeAtivo" class="alarme-icone-ativo" aria-hidden="true" hidden></span>
       <h2 data-i18n="alarms.playing" style="margin: 0; color: #b33a3a;">⏰ Alarme a Tocar!</h2>
       <p id="tituloAlarmeAtivo" style="margin: 0; font-size: 16px; font-weight: bold; color: #333;"></p>
       <p id="textoAlarmeAtivo" style="margin: 0; color: #666;"></p>
